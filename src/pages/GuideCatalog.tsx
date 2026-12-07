@@ -61,39 +61,50 @@ export default function GuideCatalog() {
         </div>
       </section>
 
-      {guideCategories.map((c) => (
+      {guideCategories.map((c, ci) => (
         <section key={c.id} id={c.id} className="section">
           <h2>
             <span className="disc-icon inline" aria-hidden="true">
               {c.icon}
             </span>{' '}
-            {c.title}
+            {ci + 1}. {c.title}
           </h2>
           <p className="muted small">{c.subtitle}</p>
-          <div className="guide-grid">
-            {c.guides.map((g) =>
-              g.pending ? (
-                <div key={g.id} className="guide-card pending-card" aria-disabled="true">
-                  <div className="guide-thumb pending-thumb">
-                    <span>Planche à venir</span>
-                  </div>
-                  <b>{g.title}</b>
-                  <span className="tiny">En attente de photos</span>
+          {c.groups.map((gr, gi) => {
+            const ready = gr.guides.filter((g) => !g.pending).length;
+            return (
+              <details key={gr.id} className="card sub-cat" id={gr.id}>
+                <summary>
+                  <span className="sub-cat-letter">{String.fromCharCode(65 + gi)}</span>
+                  <b className="grow">{gr.title}</b>
+                  <span className="tiny">
+                    {ready}/{gr.guides.length} prêts
+                  </span>
+                </summary>
+                <div className="guide-grid">
+                  {gr.guides.map((g) =>
+                    g.pending ? (
+                      <div key={g.id} className="guide-card pending-card" aria-disabled="true">
+                        <div className="guide-thumb pending-thumb">
+                          <span>À venir</span>
+                        </div>
+                        <b>{g.short || g.title}</b>
+                      </div>
+                    ) : (
+                      <Link key={g.id} to={`/dessiner/${g.id}`} className="guide-card">
+                        <div className="guide-thumb">
+                          <GuideCover g={g} />
+                          {p.guides[g.id] && <span className="done-badge">✓</span>}
+                        </div>
+                        <b>{g.short || g.title}</b>
+                        <span className="tiny">{g.steps.length} étapes</span>
+                      </Link>
+                    )
+                  )}
                 </div>
-              ) : (
-              <Link key={g.id} to={`/dessiner/${g.id}`} className="guide-card">
-                <div className="guide-thumb">
-                  <GuideCover g={g} />
-                  {p.guides[g.id] && <span className="done-badge">✓</span>}
-                </div>
-                <b>{g.title}</b>
-                <span className="tiny">
-                  {g.steps.length} étapes · {g.level}
-                </span>
-              </Link>
-              )
-            )}
-          </div>
+              </details>
+            );
+          })}
         </section>
       ))}
 

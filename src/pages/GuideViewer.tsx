@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { categoryOfGuide, guideById } from '../content/guides';
+import { categoryOfGuide, groupOfGuide, guideById } from '../content/guides';
 import { GuideFigure } from '../components/GuideFigure';
 import { useProgress, useStudyTime } from '../lib/progress';
 import { PageHeader } from '../components/ui';
@@ -57,7 +57,7 @@ export default function GuideViewer() {
       <div className="page">
         <PageHeader title={g.title} kicker={cat.title} back={`/dessiner#${cat.id}`} />
         <div className="card pending-card">
-          <p>Ce modèle attend ses planches photo réalistes. Il sera disponible dès qu’elles seront ajoutées.</p>
+          <p>Ce modèle attend ses planches. Il sera disponible dès qu’elles seront ajoutées.</p>
         </div>
       </div>
     );
@@ -67,9 +67,10 @@ export default function GuideViewer() {
     setClean(false);
     setParams({ etape: String(s + 1) }, { replace: true });
   };
-  const idx = cat.guides.findIndex((x) => x.id === g.id);
-  const prevG = cat.guides[idx - 1];
-  const nextG = cat.guides[idx + 1];
+  const siblings = (groupOfGuide(g.id)?.guides || cat.guides).filter((x) => !x.pending);
+  const idx = siblings.findIndex((x) => x.id === g.id);
+  const prevG = siblings[idx - 1];
+  const nextG = siblings[idx + 1];
   const done = !!p.guides[g.id];
   const last = step === n - 1;
 

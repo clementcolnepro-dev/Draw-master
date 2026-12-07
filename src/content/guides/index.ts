@@ -1,92 +1,149 @@
-import type { Guide, GuideCategory } from './types';
-import { corpsFemme, corpsHomme } from './corps';
-import { corpsFemmeClement } from './clement';
-import { oeilRealiste, nezRealiste, boucheRealiste, oreilleRealiste, mainVues, mainRealiste, piedVues, piedRealiste, bassinFemme, bassinHomme, fessiersFemme, basventreFemme, torseFemme, torseHomme, fessiersHomme, basventreHomme } from './realistes';
-import { teteFace, jean, robe } from './nouveaux';
-import { allLessons } from '../index';
+import type { Guide, GuideCategory, GuideGroup } from './types';
 
-/** Modèle en attente : on garde le nom, les schémas vectoriels sont retirés en attendant les planches photo. */
-const attente = (g: Guide): Guide => ({ id: g.id, title: g.title, level: g.level, viewBox: '', layers: [], steps: [], pending: true });
+/*
+ * Arborescence de l'onglet « Dessiner » : catégorie → sous-catégorie → modèle.
+ * Chaque modèle est un emplacement « à venir » tant qu'il n'a pas ses planches.
+ * Pour ajouter les planches d'un modèle : mettre les images dans public/guides/<id>/01.jpg, 02.jpg…
+ * puis les déclarer dans `planches` ci-dessous (id → titres des étapes).
+ */
 
-/** Réutilise la démonstration illustrée d'une fiche de cours comme dessin guidé. */
-function fromLesson(id: string, title: string, level: Guide['level'] = 'Moyen'): Guide {
-  const l = allLessons.find((x) => x.id === id)!;
-  return { id: `${id}`, title, level, viewBox: l.drawing.viewBox, layers: l.drawing.layers, steps: l.steps.map((s) => ({ title: s.title })) };
+/** Planches disponibles : id du modèle → titres des étapes (une image par étape). */
+const planches: Record<string, string[]> = {};
+
+const imgs = (id: string, n: number) => Array.from({ length: n }, (_, i) => `guides/${id}/${String(i + 1).padStart(2, '0')}.jpg`);
+
+function slot(id: string, title: string, short: string): Guide {
+  const steps = planches[id];
+  if (steps?.length) return { id, title, short, level: 'Moyen', viewBox: '', layers: [], images: imgs(id, steps.length), steps: steps.map((t) => ({ title: t })) };
+  return { id, title, short, level: 'Moyen', viewBox: '', layers: [], steps: [], pending: true };
 }
 
+/** Sous-catégorie : chaque vue [suffixe d'id, nom] devient un modèle. */
+function group(id: string, title: string, views: [string, string][]): GuideGroup {
+  return { id, title, guides: views.map(([v, label]) => slot(`${id}-${v}`, `${title} — ${label.toLowerCase()}`, label)) };
+}
+
+function category(id: string, title: string, subtitle: string, icon: string, groups: GuideGroup[]): GuideCategory {
+  return { id, title, subtitle, icon, groups, guides: groups.flatMap((g) => g.guides) };
+}
+
+const posesCorps = (f: boolean): [string, string][] => [
+  ['face', 'De face'],
+  ['dos', 'De dos'],
+  ['profil', 'De profil'],
+  ['trois-quarts', 'De trois quarts'],
+  ['assis', f ? 'Assise' : 'Assis'],
+  ['penche-avant', f ? 'Penchée en avant' : 'Penché en avant'],
+  ['penche-arriere', f ? 'Penchée en arrière' : 'Penché en arrière'],
+  ['cambre', f ? 'Cambrée' : 'Cambré'],
+  ['accroupi', f ? 'Accroupie' : 'Accroupi'],
+  ['genoux', 'À genoux'],
+  ['dehanche', f ? 'Déhanchée (appui sur une jambe)' : 'Déhanché (appui sur une jambe)'],
+  ['allonge', f ? 'Allongée' : 'Allongé']
+];
+
+const vuesVisage: [string, string][] = [
+  ['face', 'De face'],
+  ['dos', 'De dos'],
+  ['profil', 'De profil'],
+  ['45', 'À 45°'],
+  ['penche-avant', 'Penché en avant'],
+  ['penche-arriere', 'Penché en arrière']
+];
+
+const vuesElement: [string, string][] = [
+  ['face', 'De face'],
+  ['profil', 'De profil'],
+  ['45', 'À 45°'],
+  ['haut', 'Vu de haut'],
+  ['bas', 'Vu de bas']
+];
+
+const vuesOreille: [string, string][] = [
+  ['profil', 'De profil'],
+  ['face', 'De face'],
+  ['45', 'À 45°'],
+  ['dos', 'De dos']
+];
+
+const parties: [string, string][] = [
+  ['cou-epaules', 'Cou et épaules'],
+  ['torse', 'Torse'],
+  ['dos', 'Dos'],
+  ['bras', 'Bras'],
+  ['bassin', 'Bassin'],
+  ['bas-ventre', 'Bas-ventre'],
+  ['fessier', 'Fessier'],
+  ['jambes', 'Jambes'],
+  ['mains', 'Mains'],
+  ['pieds', 'Pieds']
+];
+
 export const guideCategories: GuideCategory[] = [
-  {
-    id: 'corps',
-    title: 'Corps entier',
-    subtitle: 'Des lignes générales à la silhouette',
-    icon: '⟟',
-    guides: [
-      corpsFemmeClement,
-      attente(corpsFemme),
-      attente(corpsHomme),
-      attente(fromLesson('c1-proportions', 'Proportions : la grille de 8 têtes', 'Facile')),
-      attente(fromLesson('c2-mannequin', 'Mannequin en volumes (pose naturelle)', 'Facile')),
-      attente(fromLesson('c5-mouvement', 'Corps en mouvement', 'Avancé'))
-    ]
-  },
-  {
-    id: 'tete',
-    title: 'Tête',
-    subtitle: 'En partant d’un cercle',
-    icon: '◯',
-    guides: [
-      attente(teteFace),
-      attente(fromLesson('b1-crane', 'Construction de la tête (Loomis)', 'Facile')),
-      attente(fromLesson('b2-face', 'Proportions du visage de face', 'Facile')),
-      attente(fromLesson('b3-profil', 'Tête de profil'))
-    ]
-  },
-  {
-    id: 'visage',
-    title: 'Éléments du visage',
-    subtitle: 'Œil, nez, bouche, oreille',
-    icon: '◉',
-    guides: [oeilRealiste, nezRealiste, boucheRealiste, oreilleRealiste]
-  },
-  {
-    id: 'membres',
-    title: 'Parties du corps',
-    subtitle: 'Torse, mains, pieds',
-    icon: '✋',
-    guides: [torseFemme, torseHomme, bassinFemme, bassinHomme, basventreFemme, basventreHomme, fessiersFemme, fessiersHomme, attente(fromLesson('c3-cage-bassin', 'Torse : cage thoracique et bassin')), mainRealiste, mainVues, piedRealiste, piedVues]
-  },
-  {
-    id: 'vetements',
-    title: 'Vêtements et plis',
-    subtitle: 'Tissus, plis, habits',
-    icon: '≋',
-    guides: [
-      attente(fromLesson('d5-tshirt', 'T-shirt')),
-      attente(jean),
-      attente(robe),
-      attente(fromLesson('d1-tension', 'Tissu suspendu (point de tension)', 'Facile')),
-      attente(fromLesson('d2-compression', 'Manche retroussée (compression)')),
-      attente(fromLesson('d3-suspendus', 'Drapé entre deux points')),
-      attente(fromLesson('d4-zigzag', 'Pantalon au genou plié'))
-    ]
-  },
-  {
-    id: 'bases',
-    title: 'Bases : volumes et ombres',
-    subtitle: 'Sphère, cube, matières',
-    icon: '◐',
-    guides: [
-      attente(fromLesson('a2-volumes', 'Cube, cylindre, sphère', 'Facile')),
-      attente(fromLesson('a4-lumiere', 'Sphère ombrée', 'Facile')),
-      attente(fromLesson('a3-perspective', 'Boîte en perspective', 'Facile')),
-      attente(fromLesson('a6-mesures', 'Mug d’observation', 'Facile')),
-      attente(fromLesson('e1-ombres', 'Ombre portée d’un cube')),
-      attente(fromLesson('e2-matieres', 'Matières : mat, brillant, métal, verre', 'Avancé')),
-      attente(fromLesson('e3-photo', 'Reproduire une photo (grille)')),
-      attente(fromLesson('a1-trait', 'Échauffement du trait', 'Facile')),
-      attente(fromLesson('a5-valeurs', 'Valeurs et hachures', 'Facile'))
-    ]
-  }
+  category('corps', 'Corps', 'Le corps entier, dans toutes les poses', '⟟', [
+    group('corps-femme', 'Corps de femme', posesCorps(true)),
+    group('corps-homme', 'Corps d’homme', posesCorps(false))
+  ]),
+  category('tete', 'Tête et visage', 'La tête sous tous les angles', '◯', [
+    group('visage-femme', 'Visage de femme', vuesVisage),
+    group('visage-homme', 'Visage d’homme', vuesVisage)
+  ]),
+  category('elements', 'Éléments du visage', 'Yeux, bouche, nez, oreilles, sourcils', '◉', [
+    group('yeux-femme', 'Yeux de femme', vuesElement),
+    group('yeux-homme', 'Yeux d’homme', vuesElement),
+    group('bouche-femme', 'Bouche de femme', [...vuesElement, ['sourire', 'Sourire']]),
+    group('bouche-homme', 'Bouche d’homme', [...vuesElement, ['sourire', 'Sourire']]),
+    group('nez-femme', 'Nez de femme', vuesElement),
+    group('nez-homme', 'Nez d’homme', vuesElement),
+    group('oreille-femme', 'Oreille de femme', vuesOreille),
+    group('oreille-homme', 'Oreille d’homme', vuesOreille),
+    group('sourcils-femme', 'Sourcils de femme', [['face', 'De face'], ['profil', 'De profil'], ['45', 'À 45°']]),
+    group('sourcils-homme', 'Sourcils d’homme', [['face', 'De face'], ['profil', 'De profil'], ['45', 'À 45°']])
+  ]),
+  category('parties', 'Parties du corps', 'Torse, bassin, fessier, mains, pieds…', '✋', [
+    group('partie-femme', 'Femme', parties),
+    group('partie-homme', 'Homme', parties)
+  ]),
+  category('cheveux', 'Cheveux et barbe', 'Coiffures et pilosité', '〰', [
+    group('cheveux-femme', 'Cheveux de femme', [
+      ['longs', 'Longs lâchés'],
+      ['queue', 'Queue de cheval'],
+      ['chignon', 'Chignon'],
+      ['boucles', 'Bouclés'],
+      ['courts', 'Courts']
+    ]),
+    group('cheveux-homme', 'Cheveux et barbe d’homme', [
+      ['courts', 'Cheveux courts'],
+      ['mi-longs', 'Cheveux mi-longs'],
+      ['barbe-courte', 'Barbe courte'],
+      ['barbe-longue', 'Barbe longue']
+    ])
+  ]),
+  category('vetements', 'Vêtements et plis', 'Tissus, plis, habits', '≋', [
+    group('vetement', 'Vêtements', [
+      ['tshirt', 'T-shirt'],
+      ['chemise', 'Chemise'],
+      ['jean', 'Jean'],
+      ['robe', 'Robe'],
+      ['veste', 'Veste'],
+      ['sous-vetements', 'Sous-vêtements et maillot']
+    ]),
+    group('plis', 'Plis', [
+      ['tension', 'Tissu suspendu (point de tension)'],
+      ['compression', 'Manche retroussée (compression)'],
+      ['drape', 'Drapé entre deux points'],
+      ['genou', 'Pantalon au genou plié']
+    ])
+  ]),
+  category('bases', 'Bases : volumes et ombres', 'Sphère, cube, matières', '◐', [
+    group('base', 'Bases', [
+      ['volumes', 'Cube, cylindre, sphère'],
+      ['sphere', 'Sphère ombrée'],
+      ['perspective', 'Boîte en perspective'],
+      ['ombre-portee', 'Ombre portée'],
+      ['matieres', 'Matières : mat, brillant, métal, verre']
+    ])
+  ])
 ];
 
 export const allGuides: Guide[] = guideCategories.flatMap((c) => c.guides);
@@ -94,3 +151,4 @@ export const allGuides: Guide[] = guideCategories.flatMap((c) => c.guides);
 export const readyGuides: Guide[] = allGuides.filter((g) => !g.pending);
 export const guideById = (id: string) => allGuides.find((g) => g.id === id);
 export const categoryOfGuide = (id: string) => guideCategories.find((c) => c.guides.some((g) => g.id === id));
+export const groupOfGuide = (id: string) => guideCategories.flatMap((c) => c.groups).find((gr) => gr.guides.some((g) => g.id === id));

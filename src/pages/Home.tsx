@@ -71,7 +71,7 @@ export default function Home() {
               <h3>{c.title}</h3>
               <Bar pct={c.pct} small />
               <span className="tiny">
-                {c.done}/{c.total} modèles
+                {c.total ? `${c.done}/${c.total} dessinés` : `${c.count} modèles à venir`}
               </span>
             </Link>
           ))}

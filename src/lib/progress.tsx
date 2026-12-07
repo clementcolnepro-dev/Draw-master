@@ -136,7 +136,7 @@ export function stats(p: ProgressData) {
   const byCategory = guideCategories.map((c) => {
     const ready = c.guides.filter((g) => !g.pending);
     const n = ready.filter((g) => p.guides[g.id]).length;
-    return { id: c.id, title: c.title, icon: c.icon, done: n, total: ready.length, pct: ready.length ? Math.round((n / ready.length) * 100) : 0 };
+    return { id: c.id, title: c.title, icon: c.icon, done: n, total: ready.length, count: c.guides.length, pct: ready.length ? Math.round((n / ready.length) * 100) : 0 };
   });
   const byModule = modules.map((m) => {
     const n = m.lessons.filter((l) => p.completed[l.id]).length;

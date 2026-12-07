@@ -111,3 +111,15 @@
 .bf-steps li.hi span { background: #b4532a; color: #fff; }
 
 .bk-pending { width: 100%; height: 100%; min-height: 120px; display: flex; align-items: center; justify-content: center; border: 2px dashed #cdbfa8; border-radius: 10px; color: #a08a70; font-family: var(--serif); font-style: italic; }
+
+/* Sommaire général */
+.bk-general { background: #f3ecdf; color: #26221e; border-radius: 14px; padding: 22px 16px 18px; box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.bk-general > .bk-kicker { text-align: center; }
+.bk-general h1 { text-align: center; font-size: 1.9rem; color: #26221e; margin: .2rem 0 1rem; }
+.bk-gen-book { margin-bottom: 1.1rem; }
+.bk-gen-head { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; background: #e8dcc6; border: 0; border-radius: 12px; padding: 14px 14px; color: #26221e; font: inherit; cursor: pointer; margin-bottom: 4px; }
+.bk-gen-head b { font-family: var(--serif); font-size: 1.15rem; }
+.bk-gen-head .tiny { color: #6f5a45; }
+.bk-gen-icon { font-size: 1.6rem; color: #b4532a; width: 32px; text-align: center; }
+.bk-gen-book .bk-toc { padding-left: 8px; }
+.book-toc-page { max-width: 560px; }

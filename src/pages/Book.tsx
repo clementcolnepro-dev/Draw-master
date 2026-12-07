@@ -25,6 +25,8 @@ const easeOut = (t: number) => 1 - Math.pow(1 - t, 3);
 export default function Book() {
   useStudyTime();
   const [saved, setSaved] = useState(loadSaved);
+  /** L'onglet s'ouvre toujours sur le sommaire général. */
+  const [home, setHome] = useState(true);
   const book = books.find((b) => b.id === saved.book) || books[0];
   const pages = useMemo(() => flatPages(book), [book]);
   const total = pages.length + 1; // + couverture
@@ -97,16 +99,20 @@ export default function Book() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (home) return;
       if (e.key === 'ArrowRight') goTo(idx + 1);
       if (e.key === 'ArrowLeft') goTo(idx - 1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [goTo, idx]);
+  }, [goTo, idx, home]);
 
-  const openBook = (b: BookT) => {
-    if (flipRef.current || b.id === book.id) return;
-    setSaved((s) => ({ ...s, book: b.id }));
+  /** Ouvre un livre à une page donnée (0 = sa couverture). */
+  const openAt = (b: BookT, n: number) => {
+    if (flipRef.current) return;
+    setSaved((s) => ({ book: b.id, pages: { ...s.pages, [b.id]: n } }));
+    setHome(false);
+    window.scrollTo(0, 0);
   };
 
   // --- Tourner la page au doigt ---
@@ -186,21 +192,18 @@ export default function Book() {
   const firstOfChapter = book.chapters.map((_, ci) => pages.findIndex((x) => x.chapter === ci) + 1);
   const curChapter = chapterOf(shownIdx);
 
+  if (home) return <GeneralToc onOpen={openAt} />;
+
   return (
     <div className="page book-page">
-      <div className="bk-tabs" role="tablist" aria-label="Livres">
-        {books.map((b) => (
-          <button key={b.id} role="tab" aria-selected={b.id === book.id} className={b.id === book.id ? 'on' : ''} onClick={() => openBook(b)}>
-            {b.title}
-          </button>
-        ))}
-      </div>
-
       <div className="bk-bar">
-        <button className="bk-btn" onClick={() => goTo(0)} disabled={shownIdx === 0} aria-label="Sommaire">
+        <button className="bk-btn" onClick={() => setHome(true)} aria-label="Sommaire général">
           ☰
         </button>
-        <span className="bk-where">{curChapter < 0 ? 'Sommaire' : book.chapters[curChapter].title}</span>
+        <span className="bk-where">
+          {book.title}
+          {curChapter >= 0 && ` · ${book.chapters[curChapter].title}`}
+        </span>
         <button className="bk-btn" onClick={prev} disabled={idx === 0} aria-label="Page précédente">
           ‹
         </button>
@@ -244,6 +247,48 @@ export default function Book() {
         <div style={{ width: `${(shownIdx / (total - 1)) * 100}%` }} />
       </div>
       <p className="bk-hint">Fais glisser la page du doigt, ou touche ses bords.</p>
+    </div>
+  );
+}
+
+function GeneralToc({ onOpen }: { onOpen: (b: BookT, n: number) => void }) {
+  return (
+    <div className="page book-toc-page">
+      <div className="bk-general">
+        <div className="bk-kicker">Le carnet du dessinateur</div>
+        <h1>Sommaire général</h1>
+        {books.map((b, bi) => {
+          const pages = flatPages(b);
+          return (
+            <section key={b.id} className="bk-gen-book">
+              <button className="bk-gen-head" onClick={() => onOpen(b, 0)}>
+                <span className="bk-gen-icon" aria-hidden="true">
+                  {b.icon}
+                </span>
+                <span className="grow">
+                  <b>
+                    {bi + 1}. {b.title}
+                  </b>
+                  <span className="tiny">{b.subtitle}</span>
+                </span>
+                <span aria-hidden="true">›</span>
+              </button>
+              <div className="bk-toc">
+                {b.chapters.map((c, ci) => {
+                  const first = pages.findIndex((x) => x.chapter === ci) + 1;
+                  return (
+                    <button key={c.title} onClick={() => onOpen(b, first)}>
+                      <span className="bk-toc-n">{String(ci + 1).padStart(2, '0')}</span>
+                      <span className="bk-toc-t">{c.title}</span>
+                      <span className="bk-toc-p">p. {first}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

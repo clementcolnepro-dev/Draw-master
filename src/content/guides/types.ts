@@ -9,6 +9,8 @@ export interface GuideStep {
 export interface Guide {
   id: string;
   title: string;
+  /** Nom court affiché dans sa sous-catégorie (ex. « De face »). */
+  short?: string;
   level: 'Facile' | 'Moyen' | 'Avancé';
   viewBox: string;
   /** Un calque par étape ; l'étape n affiche les calques 0..n. */
@@ -22,10 +24,18 @@ export interface Guide {
   pending?: boolean;
 }
 
+export interface GuideGroup {
+  id: string;
+  title: string;
+  guides: Guide[];
+}
+
 export interface GuideCategory {
   id: string;
   title: string;
   subtitle: string;
   icon: string;
+  groups: GuideGroup[];
+  /** Tous les modèles de la catégorie, à plat. */
   guides: Guide[];
 }
