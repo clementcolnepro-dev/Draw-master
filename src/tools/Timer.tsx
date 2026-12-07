@@ -1,21 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useProgress } from '../lib/progress';
-import { fetchPoses, getUnsplashKey, loadMyPoses, pingUnsplash, saveMyPoses, setUnsplashKey, shrinkPhoto, type PosePhoto, type PoseSource } from '../lib/poses';
-
-const SRC_STORE = 'dm-timer-source';
-const sources: { id: PoseSource; label: string }[] = [
-  { id: 'unsplash', label: 'Modèles (Unsplash)' },
-  { id: 'mes', label: 'Mes photos' },
-  { id: 'melange', label: 'Mélange' }
-];
-const loadSource = (): PoseSource => {
-  try {
-    const v = localStorage.getItem(SRC_STORE) as PoseSource | null;
-    return v && sources.some((x) => x.id === v) ? v : 'unsplash';
-  } catch {
-    return 'unsplash';
-  }
-};
+import { fetchPoses, loadMyPoses, saveMyPoses, shrinkPhoto, type PosePhoto } from '../lib/poses';
 
 const presets = [30, 60, 120, 300, 600];
 const label = (s: number) => (s < 60 ? `${s} s` : `${s / 60} min`);
@@ -67,12 +52,9 @@ export default function Timer() {
   const audio = useRef<AudioContext | null>(null);
   const wake = useRef<WakeLockSentinelLike | null>(null);
   const end = useRef(0);
-  const [source, setSource] = useState<PoseSource>(loadSource);
   const [photos, setPhotos] = useState<PosePhoto[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [keyInput, setKeyInput] = useState('');
-  const [hasKey, setHasKey] = useState(!!getUnsplashKey());
   const [mirror, setMirror] = useState(false);
   const [hud, setHud] = useState(true);
   const hudTimer = useRef<ReturnType<typeof setTimeout>>();
@@ -94,7 +76,6 @@ export default function Timer() {
       const all = [...cur, ...added];
       await saveMyPoses(all);
       setMyCount(all.length);
-      if (added.length) setSource('mes');
     } catch {
       setError('Impossible d’enregistrer ces photos sur le téléphone.');
     } finally {
@@ -106,21 +87,8 @@ export default function Timer() {
     setMyCount(0);
   };
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(SRC_STORE, source);
-    } catch {
-      /* stockage indisponible */
-    }
-  }, [source]);
-
   const photo = photos.length ? photos[(round - 1) % photos.length] : undefined;
   const nextPhoto = photos.length ? photos[round % photos.length] : undefined;
-  useEffect(() => {
-    if (photo && state === 'run') pingUnsplash(photo);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [photo?.url, state === 'run']);
-
   // Précharge la photo suivante pendant le croquis en cours.
   useEffect(() => {
     if (nextPhoto) new Image().src = nextPhoto.url;
@@ -141,7 +109,7 @@ export default function Timer() {
   const start = async () => {
     setError('');
     // Le plein écran doit être demandé pendant le toucher, avant tout chargement.
-    if (source !== 'mes' || myCount > 0) enterFullscreen();
+    if (myCount > 0) enterFullscreen();
     // Le son doit être activé pendant le toucher, avant tout chargement (exigence iOS).
     try {
       audio.current = audio.current || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
@@ -153,8 +121,8 @@ export default function Timer() {
     {
       setLoading(true);
       try {
-        list = await fetchPoses(source, rounds);
-        if (!list.length) throw new Error(source === 'mes' ? 'Ajoute d’abord quelques photos.' : 'Aucune photo trouvée. Vérifie ta connexion et réessaie.');
+        list = await fetchPoses(rounds);
+        if (!list.length) throw new Error('Ajoute d’abord quelques photos.');
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Impossible de charger les photos.');
         exitFullscreen();
@@ -284,19 +252,7 @@ export default function Timer() {
         {error && <div className="card notice error-notice">{error}</div>}
         {state === 'done' && <div className="card notice">Séance terminée : {rounds} croquis de {label(dur)}. Elle a été ajoutée à tes exercices.</div>}
         <div className="form">
-          <span className="label">Modèles</span>
-          <div className="chips">
-            {sources.map((x) => (
-              <button key={x.id} className={source === x.id ? 'chip on' : 'chip'} onClick={() => setSource(x.id)}>
-                {x.label}
-              </button>
-            ))}
-          </div>
-          <p className="tiny muted">
-            {source === 'unsplash' && 'Photos nettes d’une seule personne, en pied, souvent en studio : danse, sport, mode. Une pose par photo.'}
-            {source === 'mes' && 'Tes propres photos de référence (par exemple des nus académiques), tirées au hasard. Elles restent sur ce téléphone.'}
-            {source === 'melange' && (hasKey ? 'Moitié tes photos, moitié Unsplash, dans un ordre aléatoire.' : 'Sans clé Unsplash, seules tes photos sont utilisées.')}
-          </p>
+          <p className="tiny muted">Tes propres photos de référence (par exemple des nus académiques), tirées au hasard. Elles restent sur ce téléphone.</p>
           <div className="card my-poses">
             <div className="row between">
               <b>Mes photos de modèles</b>
@@ -327,37 +283,6 @@ export default function Timer() {
               }}
             />
           </div>
-          {(source === 'unsplash' || source === 'melange') &&
-            (hasKey ? (
-              <button
-                className="btn ghost small"
-                onClick={() => {
-                  setUnsplashKey('');
-                  setHasKey(false);
-                }}
-              >
-                Changer la clé Unsplash
-              </button>
-            ) : (
-              <label>
-                Clé d’accès Unsplash (Access Key)
-                <div className="row">
-                  <input value={keyInput} onChange={(e) => setKeyInput(e.target.value)} placeholder="Colle ta clé ici" autoCapitalize="off" autoCorrect="off" spellCheck={false} style={{ flex: 1 }} />
-                  <button
-                    className="btn small"
-                    disabled={keyInput.trim().length < 20}
-                    onClick={() => {
-                      setUnsplashKey(keyInput);
-                      setHasKey(true);
-                      setKeyInput('');
-                    }}
-                  >
-                    OK
-                  </button>
-                </div>
-                <span className="tiny">Gratuite sur unsplash.com/developers. Elle reste sur ce téléphone.</span>
-              </label>
-            ))}
         </div>
         <p className="small muted">Pour chaque pose : ligne d’action d’abord, puis grandes masses. Pas de détails !</p>
         <div className="form">
@@ -428,14 +353,6 @@ export default function Timer() {
               ■ Arrêter
             </button>
           </div>
-          {shown &&
-            (shown.link ? (
-              <a className="pose-credit" href={shown.link} target="_blank" rel="noreferrer">
-                {shown.credit}
-              </a>
-            ) : (
-              <span className="pose-credit">{shown.credit}</span>
-            ))}
           <p className="tiny muted">Touche la photo pour afficher ou masquer les commandes.</p>
         </div>
       </div>
