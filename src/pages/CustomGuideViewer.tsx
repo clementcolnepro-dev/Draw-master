@@ -94,9 +94,6 @@ export default function CustomGuideViewer() {
           <button className={done ? 'btn ghost' : 'btn'} onClick={() => setGuideDone(key, !done)}>
             {done ? '✓ Dessiné — annuler' : 'J’ai dessiné ce modèle'}
           </button>
-          <Link className="btn ghost" to={`/dessins/nouveau?serie=${encodeURIComponent(g.title)}`}>
-            📷 Ajouter mon dessin
-          </Link>
           <Link className="btn ghost small" to={`/dessiner/perso/${g.id}/modifier`}>
             Modifier
           </Link>

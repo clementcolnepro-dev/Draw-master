@@ -142,9 +142,6 @@ export default function GuideViewer() {
           <button className={done ? 'btn ghost' : 'btn'} onClick={() => setGuideDone(g.id, !done)}>
             {done ? '✓ Dessiné — annuler' : 'J’ai dessiné ce modèle'}
           </button>
-          <Link className="btn ghost" to={`/dessins/nouveau?guide=${g.id}`}>
-            📷 Ajouter mon dessin
-          </Link>
         </div>
         <p className="tiny muted">Garde les premières étapes très légères au crayon : elles seront recouvertes ou gommées.</p>
       </div>

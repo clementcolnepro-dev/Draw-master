@@ -180,9 +180,6 @@ export default function LessonPage() {
             <button className="btn" onClick={() => logExercise(exKey, lesson.exercise.title)}>
               J’ai réalisé l’exercice
             </button>
-            <Link className="btn ghost" to={`/dessins/nouveau?lecon=${lesson.id}`}>
-              📷 Ajouter mon dessin
-            </Link>
           </div>
           {exCount > 0 && <p className="tiny ok-text">Réalisé {exCount} fois. Refaire un exercice est la meilleure façon de progresser.</p>}
         </div>

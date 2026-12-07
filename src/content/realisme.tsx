@@ -361,7 +361,7 @@ export const realisme: Module = {
           'Reproduis-la avec la méthode de la leçon (45 min).',
           'Choisis ensuite une photo de visage de face. Utilise une grille 6×6.',
           'Reproduis le contour et les grandes masses de valeurs (45 min).',
-          'Ajoute les deux dessins dans « Mes dessins » pour suivre ta progression.'
+          'Pose les deux dessins à côté des photos et repère les écarts de proportions et de valeurs.'
         ],
         selfCheck: [
           'Les contours se superposent presque à ceux de la référence.',
