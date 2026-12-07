@@ -87,7 +87,11 @@ export default function Home() {
           <span>Grilles de proportions, valeurs de gris, guide des ombres, symétrie, visualiseur de références, minuteur de croquis, glossaire</span>
           <span className="btn ghost small">Ouvrir →</span>
         </Link>
-    </Section>
+        <Link to="/sauvegarde" className="card tools-link">
+          <span>Sauvegarde : exporter ou importer tes photos de modèles et tes modèles perso</span>
+          <span className="btn ghost small">Ouvrir →</span>
+        </Link>
+      </Section>
     </div>
   );
 }
