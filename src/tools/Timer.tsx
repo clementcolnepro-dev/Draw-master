@@ -34,6 +34,27 @@ function beep(ctx: AudioContext | null, f = 880, d = 0.18) {
   o.stop(ctx.currentTime + d);
 }
 
+/** Plein écran natif quand le navigateur le permet (Android, ordinateur, iPad). Sur iPhone, l'app installée est déjà sans barre de Safari : l'affichage fixe suffit. */
+function enterFullscreen() {
+  const el = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+  try {
+    if (document.fullscreenElement) return;
+    if (el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    else el.webkitRequestFullscreen?.();
+  } catch {
+    /* non disponible */
+  }
+}
+function exitFullscreen() {
+  const d = document as Document & { webkitExitFullscreen?: () => void; webkitFullscreenElement?: Element };
+  try {
+    if (d.fullscreenElement) d.exitFullscreen().catch(() => {});
+    else if (d.webkitFullscreenElement) d.webkitExitFullscreen?.();
+  } catch {
+    /* non disponible */
+  }
+}
+
 export default function Timer() {
   const { logExercise } = useProgress();
   const [dur, setDur] = useState(60);
@@ -53,6 +74,8 @@ export default function Timer() {
   const [keyInput, setKeyInput] = useState('');
   const [hasKey, setHasKey] = useState(!!getUnsplashKey());
   const [mirror, setMirror] = useState(false);
+  const [hud, setHud] = useState(true);
+  const hudTimer = useRef<ReturnType<typeof setTimeout>>();
   const [myCount, setMyCount] = useState(0);
   const [adding, setAdding] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -117,6 +140,8 @@ export default function Timer() {
 
   const start = async () => {
     setError('');
+    // Le plein écran doit être demandé pendant le toucher, avant tout chargement.
+    if (source !== 'mes' || myCount > 0) enterFullscreen();
     // Le son doit être activé pendant le toucher, avant tout chargement (exigence iOS).
     try {
       audio.current = audio.current || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
@@ -132,6 +157,7 @@ export default function Timer() {
         if (!list.length) throw new Error(source === 'mes' ? 'Ajoute d’abord quelques photos.' : 'Aucune photo trouvée. Vérifie ta connexion et réessaie.');
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Impossible de charger les photos.');
+        exitFullscreen();
         return;
       } finally {
         setLoading(false);
@@ -166,6 +192,7 @@ export default function Timer() {
           if (round >= rounds) {
             setState('done');
             unlock();
+            exitFullscreen();
             logExercise('croquis', `Croquis rapides : ${rounds} × ${label(dur)}`);
           } else if (pause > 0) {
             end.current = Date.now() + pause * 1000;
@@ -188,7 +215,10 @@ export default function Timer() {
     return () => clearInterval(t);
   }, [state, round, rounds, dur, pause, logExercise]);
 
-  useEffect(() => () => unlock(), []);
+  useEffect(() => () => {
+    unlock();
+    exitFullscreen();
+  }, []);
 
   const togglePause = () => {
     if (state === 'paused') {
@@ -205,6 +235,44 @@ export default function Timer() {
   const stop = () => {
     setState('idle');
     unlock();
+    exitFullscreen();
+  };
+
+  const active = photos.length > 0 && (state === 'run' || state === 'rest' || state === 'paused');
+
+  // Bloque le défilement de la page derrière la photo en plein écran.
+  useEffect(() => {
+    if (!active) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [active]);
+
+  // Les commandes se masquent seules après quelques secondes pour laisser toute la place à la photo.
+  const showHud = () => {
+    setHud(true);
+    clearTimeout(hudTimer.current);
+    hudTimer.current = setTimeout(() => setHud(false), 3500);
+  };
+  useEffect(() => {
+    if (active) showHud();
+    return () => clearTimeout(hudTimer.current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active]);
+  // Toujours visibles en pause.
+  useEffect(() => {
+    if (state === 'paused') {
+      clearTimeout(hudTimer.current);
+      setHud(true);
+    }
+  }, [state]);
+  const toggleHud = () => {
+    if (hud && state !== 'paused') {
+      clearTimeout(hudTimer.current);
+      setHud(false);
+    } else showHud();
   };
 
   const mm = Math.floor(left / 60);
@@ -319,41 +387,57 @@ export default function Timer() {
 
   if (photos.length) {
     const shown = state === 'rest' ? nextPhoto : photo;
+    const total = state === 'rest' ? pause : dur;
+    const pct = total ? Math.min(100, (left / total) * 100) : 0;
     return (
-      <div className={`timer pose ${state}`}>
-        <div className="pose-head">
+      <div className={`pose-full ${state}${hud ? '' : ' hud-off'}`}>
+        <div className={state === 'rest' ? 'pose-stage resting' : 'pose-stage'} onClick={toggleHud}>
+          {shown && <img src={shown.url} alt="Modèle à dessiner" style={mirror ? { transform: 'scaleX(-1)' } : undefined} />}
+          {state === 'rest' && <div className="pose-next">Pose suivante dans {left} s</div>}
+        </div>
+
+        <div className="pose-bar" aria-hidden="true">
+          <span style={{ width: `${pct}%` }} />
+        </div>
+        <div className="pose-mini" aria-live="polite">
+          {mm}:{ss}
+        </div>
+
+        <div className="pose-hud top">
           <span>
             Croquis {round} / {rounds}
           </span>
-          <span className="pose-clock" aria-live="polite">
+          <span className="pose-clock">
             {mm}:{ss}
           </span>
           <span>{state === 'rest' ? 'Pause' : state === 'paused' ? 'En pause' : 'Dessine !'}</span>
         </div>
-        <div className={state === 'rest' ? 'pose-photo resting' : 'pose-photo'} onClick={() => setMirror((m) => !m)}>
-          {shown && <img src={shown.url} alt="Modèle à dessiner" style={mirror ? { transform: 'scaleX(-1)' } : undefined} />}
-          {state === 'rest' && <div className="pose-next">Pose suivante dans {left} s</div>}
+
+        <div className="pose-hud bottom" onClick={showHud}>
+          <div className="row center">
+            <button className="btn ghost small" onClick={togglePause}>
+              {state === 'paused' ? '▶ Reprendre' : '❚❚ Pause'}
+            </button>
+            <button className="btn ghost small" onClick={skip}>
+              ⏭ Suivant
+            </button>
+            <button className="btn ghost small" onClick={() => setMirror((m) => !m)}>
+              ⇋ Miroir
+            </button>
+            <button className="btn danger small" onClick={stop}>
+              ■ Arrêter
+            </button>
+          </div>
+          {shown &&
+            (shown.link ? (
+              <a className="pose-credit" href={shown.link} target="_blank" rel="noreferrer">
+                {shown.credit}
+              </a>
+            ) : (
+              <span className="pose-credit">{shown.credit}</span>
+            ))}
+          <p className="tiny muted">Touche la photo pour afficher ou masquer les commandes.</p>
         </div>
-        {shown &&
-          (shown.link ? (
-            <a className="pose-credit" href={shown.link} target="_blank" rel="noreferrer">
-              {shown.credit}
-            </a>
-          ) : (
-            <span className="pose-credit">{shown.credit}</span>
-          ))}
-        <div className="row center">
-          <button className="btn ghost small" onClick={togglePause}>
-            {state === 'paused' ? '▶ Reprendre' : '❚❚ Pause'}
-          </button>
-          <button className="btn ghost small" onClick={skip}>
-            ⏭ Suivant
-          </button>
-          <button className="btn danger small" onClick={stop}>
-            ■ Arrêter
-          </button>
-        </div>
-        <p className="tiny muted">Touche la photo pour la retourner en miroir.</p>
       </div>
     );
   }
