@@ -25,6 +25,15 @@ const planches: Record<string, (string | [string, string])[]> = {
     ['Visage et cheveux', 'Orbites dans l’ombre, plans du nez, cheveux tirés en chignon qui suivent le crâne.'],
     ['Renforcer la lumière', 'Monte le contraste : côté droit nettement plus sombre, lumières propres.'],
     ['Rendu final', 'Accents les plus sombres aux points de contact, contour perdu côté lumière et marqué côté ombre.']
+  ],
+  'corps-femme-dos': [
+    ['Tête et cou sur l’axe', 'Mêmes repères que de face : la tête fait 1/8 de la hauteur ; de dos, on ne voit que le crâne et la nuque.'],
+    ['Cage thoracique et épaules', 'La cage descend jusqu’au-dessus du nombril ; les épaules sont des sphères aux coins du haut.'],
+    ['Taille et bassin', 'Le bassin et les fessiers : le pli sous les fesses tombe juste sous la ligne du pubis.'],
+    ['Jambes et pieds', 'Genoux sous la 6e ligne ; de dos, on voit les talons et à peine les orteils.'],
+    ['Bras et mains', 'Coude au niveau de la taille, poignet au niveau du pubis ; de dos, on voit le dos des mains.'],
+    ['Construction complète', 'Vérifie toutes les formes ensemble avant de passer au contour.'],
+    ['Contour propre', 'Nuque, omoplates suggérées, creux de la taille, fessiers, mollets : il ne reste que la silhouette.']
   ]
 };
 
@@ -41,7 +50,7 @@ function slot(id: string, title: string, short: string): Guide {
       viewBox: '',
       layers: [],
       images: imgs(id, steps.length),
-      author: 'Clément (construction) · rendu Gemini',
+      author: id === 'corps-femme-face' ? 'Clément (construction) · rendu Gemini' : 'Clément',
       steps: steps.map((t) => (typeof t === 'string' ? { title: t } : { title: t[0], tip: t[1] }))
     };
   return { id, title, short, level: 'Moyen', viewBox: '', layers: [], steps: [], pending: true };
