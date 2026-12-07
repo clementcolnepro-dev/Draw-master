@@ -33,7 +33,14 @@ const planches: Record<string, (string | [string, string])[]> = {
     ['Jambes et pieds', 'Genoux sous la 6e ligne ; de dos, on voit les talons et à peine les orteils.'],
     ['Bras et mains', 'Coude au niveau de la taille, poignet au niveau du pubis ; de dos, on voit le dos des mains.'],
     ['Construction complète', 'Vérifie toutes les formes ensemble avant de passer au contour.'],
-    ['Contour propre', 'Nuque, omoplates suggérées, creux de la taille, fessiers, mollets : il ne reste que la silhouette.']
+    ['Contour propre', 'Nuque, omoplates suggérées, creux de la taille, fessiers, mollets : il ne reste que la silhouette.'],
+    ['Limite ombre/lumière', 'Lumière en haut à gauche : un trait léger sépare la lumière de l’ombre sur chaque forme.'],
+    ['Masse d’ombre', 'Une seule valeur claire, en hachures parallèles, sur tout le côté droit de chaque forme.'],
+    ['Ombres propres et portées', 'Fonce la bande juste après la limite ; pli fessier, entre les cuisses et derrière les genoux plus nets.'],
+    ['Modelé et anatomie', 'Fonds les hachures : nuque, omoplates, sillon de la colonne, fossettes au-dessus des fesses, creux des genoux.'],
+    ['Omoplates et colonne', 'Renforce le bord interne des omoplates et le trapèze, sans muscler le dos.'],
+    ['Ombre au sol', 'Petite ombre portée sous les talons, décalée vers la droite comme la lumière.'],
+    ['Rendu final', 'Chignon qui suit l’arrondi du crâne, oreilles et mains structurées, accents sombres aux points de contact.']
   ]
 };
 
@@ -50,7 +57,7 @@ function slot(id: string, title: string, short: string): Guide {
       viewBox: '',
       layers: [],
       images: imgs(id, steps.length),
-      author: id === 'corps-femme-face' ? 'Clément (construction) · rendu Gemini' : 'Clément',
+      author: 'Clément (construction) · rendu Gemini',
       steps: steps.map((t) => (typeof t === 'string' ? { title: t } : { title: t[0], tip: t[1] }))
     };
   return { id, title, short, level: 'Moyen', viewBox: '', layers: [], steps: [], pending: true };
