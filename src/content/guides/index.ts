@@ -7,14 +7,43 @@ import type { Guide, GuideCategory, GuideGroup } from './types';
  * puis les déclarer dans `planches` ci-dessous (id → titres des étapes).
  */
 
-/** Planches disponibles : id du modèle → titres des étapes (une image par étape). */
-const planches: Record<string, string[]> = {};
+/** Planches disponibles : id du modèle → étapes (titre, ou [titre, astuce]) ; une image par étape. */
+const planches: Record<string, (string | [string, string])[]> = {
+  'corps-femme-face': [
+    ['Tête et cou sur l’axe', 'Trace l’axe vertical et les repères : la tête mesure 1/8 de la hauteur, du haut du crâne au menton.'],
+    ['Cage thoracique et épaules', 'La cage descend jusqu’au-dessus du nombril ; les épaules sont des sphères aux coins du haut.'],
+    ['Ventre et bassin', 'Un cercle pour le ventre, puis le bassin et les hanches : le pubis tombe pile à la moitié du corps.'],
+    ['Bras et mains', 'Le coude arrive au niveau de la taille, le poignet au niveau du pubis.'],
+    ['Jambes et pieds', 'Mi-cuisse, dessous du genou, bas du mollet : chaque repère vaut une tête.'],
+    ['Poitrine', 'Les mamelons sont sur la 2e ligne ; la poitrine repose sur la cage thoracique.'],
+    ['Contour sur les repères', 'Repasse le contour définitif par-dessus la construction.'],
+    ['Contour propre', 'Efface la construction : il ne reste que la silhouette.'],
+    ['Masse d’ombre', 'Lumière en haut à gauche : remplis tout le côté ombre d’une seule valeur claire, sans dégradé.'],
+    ['Ombres propres', 'Fonce la zone juste après la limite ombre/lumière ; les ombres portées sont plus nettes.'],
+    ['Modelé des volumes', 'Fonds les transitions pour arrondir chaque forme ; laisse le papier blanc pour les lumières.'],
+    ['Repères anatomiques', 'Clavicules, cage, ligne blanche, crêtes iliaques, genoux : reste subtil.'],
+    ['Visage et cheveux', 'Orbites dans l’ombre, plans du nez, cheveux tirés en chignon qui suivent le crâne.'],
+    ['Renforcer la lumière', 'Monte le contraste : côté droit nettement plus sombre, lumières propres.'],
+    ['Rendu final', 'Accents les plus sombres aux points de contact, contour perdu côté lumière et marqué côté ombre.']
+  ]
+};
 
 const imgs = (id: string, n: number) => Array.from({ length: n }, (_, i) => `guides/${id}/${String(i + 1).padStart(2, '0')}.jpg`);
 
 function slot(id: string, title: string, short: string): Guide {
   const steps = planches[id];
-  if (steps?.length) return { id, title, short, level: 'Moyen', viewBox: '', layers: [], images: imgs(id, steps.length), steps: steps.map((t) => ({ title: t })) };
+  if (steps?.length)
+    return {
+      id,
+      title,
+      short,
+      level: 'Moyen',
+      viewBox: '',
+      layers: [],
+      images: imgs(id, steps.length),
+      author: 'Clément (construction) · rendu Gemini',
+      steps: steps.map((t) => (typeof t === 'string' ? { title: t } : { title: t[0], tip: t[1] }))
+    };
   return { id, title, short, level: 'Moyen', viewBox: '', layers: [], steps: [], pending: true };
 }
 
