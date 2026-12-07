@@ -1,13 +1,11 @@
 import { Link } from 'react-router-dom';
 import { useProgress, isUnlocked } from '../lib/progress';
-import { dailyExercises, isDone } from '../lib/daily';
 import { modules } from '../content';
 import { warmups } from '../content/warmups';
 import { PageHeader, Section } from '../components/ui';
 
 export default function Exercises() {
   const { p, logExercise } = useProgress();
-  const daily = dailyExercises(p);
   const recent = [...p.exercises].reverse().slice(0, 8);
 
   return (
@@ -24,34 +22,6 @@ export default function Exercises() {
         </span>
         <span>›</span>
       </Link>
-
-      <Section title="Exercices du jour">
-        <div className="list">
-          {daily.map((d) => {
-            const done = isDone(p, d.key);
-            return (
-              <div key={d.key} className={done ? 'card ex done' : 'card ex'}>
-                <div className="ex-head">
-                  <span className="pill">{d.kind}</span>
-                  <span className="tiny">{d.minutes} min</span>
-                </div>
-                <h3>{d.title}</h3>
-                <p className="small">{d.text}</p>
-                <div className="row">
-                  {d.link && (
-                    <Link to={d.link} className="btn ghost small">
-                      Ouvrir
-                    </Link>
-                  )}
-                  <button className="btn small" disabled={done} onClick={() => logExercise(d.key, d.title)}>
-                    {done ? '✓ Réalisé' : 'Je l’ai fait'}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      </Section>
 
       <Section title="Exercices des fiches théorie">
         {modules.map((m) => (

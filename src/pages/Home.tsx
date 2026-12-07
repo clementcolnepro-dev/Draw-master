@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { useProgress, stats } from '../lib/progress';
-import { dailyExercises, isDone } from '../lib/daily';
 import { readyGuides, guideById, categoryOfGuide } from '../content/guides';
 import { GuideCover } from '../components/GuideFigure';
 import { Bar, Ring, Section } from '../components/ui';
@@ -13,11 +12,10 @@ function greeting() {
 }
 
 export default function Home() {
-  const { p, logExercise } = useProgress();
+  const { p } = useProgress();
   const s = stats(p);
   const last = p.lastGuide ? guideById(p.lastGuide) : undefined;
   const next = (last && !last.pending ? last : undefined) || readyGuides.find((g) => !p.guides[g.id]);
-  const daily = dailyExercises(p);
 
   return (
     <div className="page">
@@ -77,34 +75,6 @@ export default function Home() {
               </span>
             </Link>
           ))}
-        </div>
-      </Section>
-
-      <Section title="Exercices du jour">
-        <div className="list">
-          {daily.map((d) => {
-            const done = isDone(p, d.key);
-            return (
-              <div key={d.key} className={done ? 'card ex done' : 'card ex'}>
-                <div className="ex-head">
-                  <span className="pill">{d.kind}</span>
-                  <span className="tiny">{d.minutes} min</span>
-                </div>
-                <h3>{d.title}</h3>
-                <p className="small">{d.text}</p>
-                <div className="row">
-                  {d.link && (
-                    <Link to={d.link} className="btn ghost small">
-                      Ouvrir
-                    </Link>
-                  )}
-                  <button className="btn small" disabled={done} onClick={() => logExercise(d.key, d.title)}>
-                    {done ? '✓ Réalisé' : 'Je l’ai fait'}
-                  </button>
-                </div>
-              </div>
-            );
-          })}
         </div>
       </Section>
 

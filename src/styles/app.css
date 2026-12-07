@@ -393,3 +393,20 @@ textarea { resize: vertical; }
 .pose-full.hud-off .pose-hud.top { transform: translateY(-10px); }
 .pose-full.hud-off .pose-hud.bottom { transform: translateY(10px); }
 .pose-full.rest .pose-clock { color: var(--muted); }
+
+/* Choix plus grands et plus visibles (accueil et exercices) */
+.timer-cta { padding: 20px 18px; border-color: var(--gold); }
+.timer-cta .big { font-size: 2.4rem; }
+.timer-cta b { font-size: 1.15rem; display: block; margin-bottom: 2px; }
+.timer-cta .tiny { font-size: .85rem; }
+.fold { padding: 18px 16px; }
+.fold summary { font-size: 1.08rem; padding: 4px 0; }
+.ex-list li { padding: 12px 0; font-size: 1rem; }
+.ex.compact { padding: 16px; }
+.ex.compact b { font-size: 1.05rem; }
+.ex.compact .btn { padding: 10px 14px; font-size: .95rem; }
+.disc { padding: 18px 16px; gap: 6px; }
+.disc-icon { font-size: 2.1rem; }
+.disc h3 { font-size: 1.1rem; }
+.tools-link { padding: 18px 16px; }
+.tools-link span:first-child { font-size: 1rem; color: var(--text); }
