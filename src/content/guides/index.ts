@@ -23,6 +23,24 @@ function group(id: string, title: string, views: [string, string][]): GuideGroup
   return { id, title, guides: views.map(([v, label]) => slot(`${id}-${v}`, `${title} — ${label.toLowerCase()}`, label)) };
 }
 
+/** Dossier contenant des sous-dossiers. */
+function folder(id: string, title: string, subgroups: GuideGroup[]): GuideGroup {
+  return { id, title, subgroups, guides: subgroups.flatMap((g) => g.guides) };
+}
+
+/** Éléments du visage pour un sexe donné : f = 'femme' | 'homme'. */
+function elementsVisage(f: 'femme' | 'homme'): GuideGroup {
+  const de = f === 'femme' ? 'de femme' : 'd’homme';
+  const sourcils: [string, string][] = [['face', 'De face'], ['profil', 'De profil'], ['45', 'À 45°']];
+  return folder(`elements-${f}`, f === 'femme' ? 'Femme' : 'Homme', [
+    group(`yeux-${f}`, `Yeux ${de}`, vuesElement),
+    group(`bouche-${f}`, `Bouche ${de}`, [...vuesElement, ['sourire', 'Sourire']]),
+    group(`nez-${f}`, `Nez ${de}`, vuesElement),
+    group(`oreille-${f}`, `Oreille ${de}`, vuesOreille),
+    group(`sourcils-${f}`, `Sourcils ${de}`, sourcils)
+  ]);
+}
+
 function category(id: string, title: string, subtitle: string, icon: string, groups: GuideGroup[]): GuideCategory {
   return { id, title, subtitle, icon, groups, guides: groups.flatMap((g) => g.guides) };
 }
@@ -89,16 +107,8 @@ export const guideCategories: GuideCategory[] = [
     group('visage-homme', 'Visage d’homme', vuesVisage)
   ]),
   category('elements', 'Éléments du visage', 'Yeux, bouche, nez, oreilles, sourcils', '◉', [
-    group('yeux-femme', 'Yeux de femme', vuesElement),
-    group('yeux-homme', 'Yeux d’homme', vuesElement),
-    group('bouche-femme', 'Bouche de femme', [...vuesElement, ['sourire', 'Sourire']]),
-    group('bouche-homme', 'Bouche d’homme', [...vuesElement, ['sourire', 'Sourire']]),
-    group('nez-femme', 'Nez de femme', vuesElement),
-    group('nez-homme', 'Nez d’homme', vuesElement),
-    group('oreille-femme', 'Oreille de femme', vuesOreille),
-    group('oreille-homme', 'Oreille d’homme', vuesOreille),
-    group('sourcils-femme', 'Sourcils de femme', [['face', 'De face'], ['profil', 'De profil'], ['45', 'À 45°']]),
-    group('sourcils-homme', 'Sourcils d’homme', [['face', 'De face'], ['profil', 'De profil'], ['45', 'À 45°']])
+    elementsVisage('femme'),
+    elementsVisage('homme')
   ]),
   category('parties', 'Parties du corps', 'Torse, bassin, fessier, mains, pieds…', '✋', [
     group('partie-femme', 'Femme', parties),
@@ -151,4 +161,6 @@ export const allGuides: Guide[] = guideCategories.flatMap((c) => c.guides);
 export const readyGuides: Guide[] = allGuides.filter((g) => !g.pending);
 export const guideById = (id: string) => allGuides.find((g) => g.id === id);
 export const categoryOfGuide = (id: string) => guideCategories.find((c) => c.guides.some((g) => g.id === id));
-export const groupOfGuide = (id: string) => guideCategories.flatMap((c) => c.groups).find((gr) => gr.guides.some((g) => g.id === id));
+const leafGroups = (gs: GuideGroup[]): GuideGroup[] => gs.flatMap((g) => (g.subgroups ? leafGroups(g.subgroups) : [g]));
+/** Sous-dossier le plus précis contenant le modèle. */
+export const groupOfGuide = (id: string) => leafGroups(guideCategories.flatMap((c) => c.groups)).find((gr) => gr.guides.some((g) => g.id === id));

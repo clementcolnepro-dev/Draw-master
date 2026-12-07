@@ -27,7 +27,10 @@ export interface Guide {
 export interface GuideGroup {
   id: string;
   title: string;
+  /** Tous les modèles du groupe (sous-groupes compris), à plat. */
   guides: Guide[];
+  /** Sous-dossiers éventuels (ex. Femme → Yeux, Bouche…). */
+  subgroups?: GuideGroup[];
 }
 
 export interface GuideCategory {

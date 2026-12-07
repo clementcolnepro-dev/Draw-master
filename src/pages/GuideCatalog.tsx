@@ -6,6 +6,52 @@ import { guideCategories } from '../content/guides';
 import { GuideCover } from '../components/GuideFigure';
 import { useProgress } from '../lib/progress';
 import { PageHeader } from '../components/ui';
+import type { GuideGroup } from '../content/guides/types';
+
+/** Sous-dossier repliable ; s'il contient d'autres dossiers, ils s'affichent dedans. */
+function SubCat({ gr, letter, done }: { gr: GuideGroup; letter: string; done: Record<string, string> }) {
+  const ready = gr.guides.filter((g) => !g.pending).length;
+  return (
+    <details className={gr.subgroups ? 'card sub-cat folder' : 'card sub-cat'} id={gr.id}>
+      <summary>
+        <span className="sub-cat-letter">{letter}</span>
+        <b className="grow">{gr.title}</b>
+        <span className="tiny">
+          {ready}/{gr.guides.length} prêts
+        </span>
+      </summary>
+      {gr.subgroups ? (
+        <div className="sub-cat-inner">
+          {gr.subgroups.map((sg, i) => (
+            <SubCat key={sg.id} gr={sg} letter={String.fromCharCode(97 + i)} done={done} />
+          ))}
+        </div>
+      ) : (
+        <div className="guide-grid">
+          {gr.guides.map((g) =>
+            g.pending ? (
+              <div key={g.id} className="guide-card pending-card" aria-disabled="true">
+                <div className="guide-thumb pending-thumb">
+                  <span>À venir</span>
+                </div>
+                <b>{g.short || g.title}</b>
+              </div>
+            ) : (
+              <Link key={g.id} to={`/dessiner/${g.id}`} className="guide-card">
+                <div className="guide-thumb">
+                  <GuideCover g={g} />
+                  {done[g.id] && <span className="done-badge">✓</span>}
+                </div>
+                <b>{g.short || g.title}</b>
+                <span className="tiny">{g.steps.length} étapes</span>
+              </Link>
+            )
+          )}
+        </div>
+      )}
+    </details>
+  );
+}
 
 export default function GuideCatalog() {
   const { p } = useProgress();
@@ -70,41 +116,9 @@ export default function GuideCatalog() {
             {ci + 1}. {c.title}
           </h2>
           <p className="muted small">{c.subtitle}</p>
-          {c.groups.map((gr, gi) => {
-            const ready = gr.guides.filter((g) => !g.pending).length;
-            return (
-              <details key={gr.id} className="card sub-cat" id={gr.id}>
-                <summary>
-                  <span className="sub-cat-letter">{String.fromCharCode(65 + gi)}</span>
-                  <b className="grow">{gr.title}</b>
-                  <span className="tiny">
-                    {ready}/{gr.guides.length} prêts
-                  </span>
-                </summary>
-                <div className="guide-grid">
-                  {gr.guides.map((g) =>
-                    g.pending ? (
-                      <div key={g.id} className="guide-card pending-card" aria-disabled="true">
-                        <div className="guide-thumb pending-thumb">
-                          <span>À venir</span>
-                        </div>
-                        <b>{g.short || g.title}</b>
-                      </div>
-                    ) : (
-                      <Link key={g.id} to={`/dessiner/${g.id}`} className="guide-card">
-                        <div className="guide-thumb">
-                          <GuideCover g={g} />
-                          {p.guides[g.id] && <span className="done-badge">✓</span>}
-                        </div>
-                        <b>{g.short || g.title}</b>
-                        <span className="tiny">{g.steps.length} étapes</span>
-                      </Link>
-                    )
-                  )}
-                </div>
-              </details>
-            );
-          })}
+          {c.groups.map((gr, gi) => (
+            <SubCat key={gr.id} gr={gr} letter={String.fromCharCode(65 + gi)} done={p.guides} />
+          ))}
         </section>
       ))}
 
