@@ -1,6 +1,26 @@
 import { useEffect, useRef, useState } from 'react';
 import { useProgress } from '../lib/progress';
-import { fetchPoses, loadMyPoses, saveMyPoses, shrinkPhoto, type PosePhoto } from '../lib/poses';
+import {
+  AGES,
+  CLOTHES,
+  POSITIONS,
+  SEX,
+  addMyPoses,
+  emptyFilter,
+  fetchPoses,
+  isAdultOnly,
+  isMinor,
+  loadFilter,
+  loadMyPoses,
+  matches,
+  saveFilter,
+  saveMyPoses,
+  shrinkPhoto,
+  type PoseFilter,
+  type PosePhoto,
+  type PoseRecord
+} from '../lib/poses';
+import PoseLibrary, { ChipGroup } from './PoseLibrary';
 
 const presets = [30, 60, 120, 300, 600];
 const label = (s: number) => (s < 60 ? `${s} s` : `${s / 60} min`);
@@ -59,23 +79,38 @@ export default function Timer() {
   const [hud, setHud] = useState(true);
   const hudTimer = useRef<ReturnType<typeof setTimeout>>();
   const [myCount, setMyCount] = useState(0);
+  const [all, setAll] = useState<PoseRecord[]>([]);
+  const [filter, setFilterState] = useState<PoseFilter>(loadFilter);
+  const [library, setLibrary] = useState<string[] | null>(null);
+  const setFilter = (f: PoseFilter) => {
+    setFilterState(f);
+    saveFilter(f);
+  };
+  const refresh = () =>
+    loadMyPoses().then((l) => {
+      setAll(l);
+      setMyCount(l.length);
+    });
+  const matching = all.filter((r) => matches(r, filter)).length;
+  const filtered = filter.sex.length + filter.age.length + filter.clothes.length + filter.position.length > 0;
   const [adding, setAdding] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    loadMyPoses().then((l) => setMyCount(l.length));
+    refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const addPhotos = async (files: File[]) => {
     if (!files.length) return;
     setAdding(true);
     try {
-      const cur = await loadMyPoses();
-      const added: Blob[] = [];
-      for (const f of files) if (f.type.startsWith('image/')) added.push(await shrinkPhoto(f));
-      const all = [...cur, ...added];
-      await saveMyPoses(all);
-      setMyCount(all.length);
+      const imgs: Blob[] = [];
+      for (const f of files) if (f.type.startsWith('image/')) imgs.push(await shrinkPhoto(f));
+      const added = await addMyPoses(imgs);
+      await refresh();
+      // Propose tout de suite de classer les nouvelles photos (facultatif).
+      if (added.length) setLibrary(added.map((r) => r.id));
     } catch {
       setError('Impossible d’enregistrer ces photos sur le téléphone.');
     } finally {
@@ -83,8 +118,9 @@ export default function Timer() {
     }
   };
   const clearPhotos = async () => {
+    if (!window.confirm('Effacer toutes tes photos de modèles ?')) return;
     await saveMyPoses([]);
-    setMyCount(0);
+    await refresh();
   };
 
   const photo = photos.length ? photos[(round - 1) % photos.length] : undefined;
@@ -109,7 +145,7 @@ export default function Timer() {
   const start = async () => {
     setError('');
     // Le plein écran doit être demandé pendant le toucher, avant tout chargement.
-    if (myCount > 0) enterFullscreen();
+    if (matching > 0) enterFullscreen();
     // Le son doit être activé pendant le toucher, avant tout chargement (exigence iOS).
     try {
       audio.current = audio.current || new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
@@ -121,8 +157,9 @@ export default function Timer() {
     {
       setLoading(true);
       try {
-        list = await fetchPoses(rounds);
-        if (!list.length) throw new Error('Ajoute d’abord quelques photos.');
+        list = await fetchPoses(rounds, filter);
+        if (!list.length)
+          throw new Error(myCount ? 'Aucune photo ne correspond à ces critères : retire un filtre ou classe tes photos.' : 'Ajoute d’abord quelques photos.');
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Impossible de charger les photos.');
         exitFullscreen();
@@ -265,6 +302,11 @@ export default function Timer() {
                 {adding ? 'Ajout en cours…' : '＋ Ajouter des photos'}
               </button>
               {myCount > 0 && (
+                <button className="btn ghost small" onClick={() => setLibrary([])}>
+                  Classer mes photos
+                </button>
+              )}
+              {myCount > 0 && (
                 <button className="btn ghost small" onClick={clearPhotos}>
                   Tout effacer
                 </button>
@@ -283,6 +325,48 @@ export default function Timer() {
               }}
             />
           </div>
+          {library && (
+            <PoseLibrary
+              initialSelection={library}
+              onClose={() => {
+                setLibrary(null);
+                refresh();
+              }}
+            />
+          )}
+          {myCount > 0 && !library && (
+            <div className="card pose-filter">
+              <div className="row between">
+                <b>Type de modèle</b>
+                {filtered && (
+                  <button className="chip" onClick={() => setFilter(emptyFilter())}>
+                    Réinitialiser
+                  </button>
+                )}
+              </div>
+              <p className="tiny">Facultatif : sans choix, toutes les photos sont utilisées. Plusieurs choix possibles par critère.</p>
+              <ChipGroup label="Sexe" options={SEX} value={filter.sex} onChange={(sex) => setFilter({ ...filter, sex })} />
+              <ChipGroup
+                label="Âge"
+                options={AGES}
+                value={filter.age}
+                onChange={(age) => setFilter({ ...filter, age })}
+                disabled={(a) => isMinor(a) && filter.clothes.some(isAdultOnly)}
+              />
+              <ChipGroup
+                label="Tenue"
+                options={CLOTHES}
+                value={filter.clothes}
+                onChange={(clothes) => setFilter({ ...filter, clothes })}
+                disabled={(c) => isAdultOnly(c) && filter.age.some(isMinor)}
+              />
+              <ChipGroup label="Position" options={POSITIONS} value={filter.position} onChange={(position) => setFilter({ ...filter, position })} />
+              <p className={matching ? 'tiny' : 'tiny error'}>
+                {matching} photo{matching > 1 ? 's' : ''} sur {myCount} correspond{matching > 1 ? 'ent' : ''}
+                {filtered && all.some((r) => !r.sex && !r.age && !r.clothes && !r.position) ? ' (les photos non classées sont exclues quand un filtre est actif)' : ''}
+              </p>
+            </div>
+          )}
         </div>
         <p className="small muted">Pour chaque pose : ligne d’action d’abord, puis grandes masses. Pas de détails !</p>
         <div className="form">
@@ -304,7 +388,7 @@ export default function Timer() {
           </label>
         </div>
         <p className="tiny muted">Durée totale ≈ {Math.round((rounds * dur + (rounds - 1) * pause) / 60)} min</p>
-        <button className="btn wide" onClick={start} disabled={loading}>
+        <button className="btn wide" onClick={start} disabled={loading || (myCount > 0 && matching === 0)}>
           {loading ? 'Chargement des photos…' : '▶ Démarrer'}
         </button>
       </>

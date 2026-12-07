@@ -1,4 +1,5 @@
 import { db } from './db';
+import { toRecords } from './poses';
 
 /**
  * Sauvegarde complète des données enregistrées sur le téléphone, dans un seul fichier .zip :
@@ -10,7 +11,7 @@ import { db } from './db';
  */
 
 const MANIFEST = 'draw-master.json';
-const LS_KEYS = ['dm-livre', 'dm-viewer-prefs'];
+const LS_KEYS = ['dm-livre', 'dm-viewer-prefs', 'dm-croquis-filtre'];
 const POSE_KEY = 'pose-photos';
 
 interface Manifest {
@@ -188,7 +189,7 @@ export interface BackupSummary {
 
 export async function summary(): Promise<BackupSummary> {
   const d = await db();
-  const poses = ((await d.get('kv', POSE_KEY)) as Blob[] | undefined) || [];
+  const poses = ((await d.get('kv', POSE_KEY)) as unknown[] | undefined) || [];
   const guides = await d.getAll('customGuides');
   const drawings = await d.getAll('drawings');
   const images = poses.length + guides.reduce((s, g) => s + g.steps.length, 0) + drawings.length * 2;
@@ -249,14 +250,14 @@ export async function importBackup(file: Blob): Promise<{ poses: number; customG
   for (const [k, raw] of Object.entries(m.kv || {})) {
     const val = unpackBlobs(raw, files);
     if (k === POSE_KEY) {
-      const cur = ((await d.get('kv', POSE_KEY)) as Blob[] | undefined) || [];
-      const seen = new Set(await Promise.all(cur.map(fingerprint)));
-      const add: Blob[] = [];
-      for (const b of val as Blob[]) {
-        const f = await fingerprint(b);
+      const cur = toRecords(((await d.get('kv', POSE_KEY)) as unknown[] | undefined) || []);
+      const seen = new Set(await Promise.all(cur.map((r) => fingerprint(r.image))));
+      const add = [];
+      for (const r of toRecords(val as unknown[])) {
+        const f = await fingerprint(r.image);
         if (!seen.has(f)) {
           seen.add(f);
-          add.push(new Blob([await b.arrayBuffer()], { type: b.type }));
+          add.push({ ...r, image: new Blob([await r.image.arrayBuffer()], { type: r.image.type }) });
         }
       }
       if (add.length) await d.put('kv', [...cur, ...add], POSE_KEY);
