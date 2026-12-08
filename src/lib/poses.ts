@@ -26,9 +26,12 @@ export type Age = 'enfant' | 'ado' | '18-29' | '30-49' | '50-69' | '70+';
 export type Clothes = 'nu' | 'lingerie' | 'seconde-peau' | 'courte' | 'casual' | 'chic';
 export type Frame = 'corps' | 'visage';
 export type Body = 'skinny' | 'fit' | 'normal' | 'chubby' | 'big';
-export type Position = 'debout' | 'assis' | 'allonge' | 'dos' | 'drole' | 'divers';
+export type Position = 'debout' | 'assis' | 'allonge' | 'accroupi' | 'genoux' | 'quatre-pattes' | 'tete-en-bas' | 'penche' | 'cambre' | 'etire' | 'mouvement' | 'profil' | 'dos' | 'drole' | 'divers';
 
+export type Rating = 'tout-public' | 'plus18';
 export interface PoseTags {
+  /** Photo osée, réservée aux adultes (jamais avec un âge Enfant ou Ado). */
+  plus18?: boolean;
   frame?: Frame;
   sex?: Sex;
   age?: Age;
@@ -58,6 +61,10 @@ export const AGES: { v: Age; l: string }[] = [
 export const FRAMES: { v: Frame; l: string }[] = [
   { v: 'corps', l: 'Corps' },
   { v: 'visage', l: 'Visage / tête' }
+];
+export const RATINGS: { v: Rating; l: string }[] = [
+  { v: 'tout-public', l: 'Tout public' },
+  { v: 'plus18', l: '+18 (osé)' }
 ];
 export const BODIES: { v: Body; l: string }[] = [
   { v: 'skinny', l: 'Skinny' },
@@ -111,6 +118,15 @@ export const POSITIONS: { v: Position; l: string }[] = [
   { v: 'debout', l: 'Debout' },
   { v: 'assis', l: 'Assis' },
   { v: 'allonge', l: 'Allongé' },
+  { v: 'accroupi', l: 'Accroupi' },
+  { v: 'genoux', l: 'À genoux' },
+  { v: 'quatre-pattes', l: 'À quatre pattes' },
+  { v: 'tete-en-bas', l: 'Tête en bas' },
+  { v: 'penche', l: 'Penché' },
+  { v: 'cambre', l: 'Cambré' },
+  { v: 'etire', l: 'Étiré' },
+  { v: 'mouvement', l: 'En mouvement' },
+  { v: 'profil', l: 'De profil' },
   { v: 'dos', l: 'De dos' },
   { v: 'drole', l: 'Drôle' },
   { v: 'divers', l: 'Divers' }
@@ -129,6 +145,7 @@ export function cleanTags(t: PoseTags): PoseTags {
   const o = { ...t };
   o.clothes = fixClothes(o.clothes);
   if (isMinor(o.age) && isAdultOnly(o.clothes)) delete o.clothes;
+  if (!o.plus18 || isMinor(o.age)) delete o.plus18;
   // Pièces : seulement celles du niveau de tenue, jamais de lingerie pour un mineur.
   const allowed = new Set(piecesFor([o.clothes]).map((p) => p.v));
   o.pieces = (o.pieces || []).filter((p) => allowed.has(p) && !(isMinor(o.age) && isAdultOnlyPiece(p)));
@@ -172,6 +189,7 @@ export async function addMyPoses(images: Blob[], tags: PoseTags = {}): Promise<P
 
 export interface PoseFilter {
   frame: Frame[];
+  rating: Rating[];
   sex: Sex[];
   age: Age[];
   body: Body[];
@@ -179,7 +197,7 @@ export interface PoseFilter {
   pieces: string[];
   position: Position[];
 }
-export const emptyFilter = (): PoseFilter => ({ frame: [], sex: [], age: [], body: [], clothes: [], pieces: [], position: [] });
+export const emptyFilter = (): PoseFilter => ({ frame: [], rating: [], sex: [], age: [], body: [], clothes: [], pieces: [], position: [] });
 
 const FILTER_KEY = 'dm-croquis-filtre';
 export function loadFilter(): PoseFilter {
@@ -203,6 +221,9 @@ export function saveFilter(f: PoseFilter) {
 
 export function matches(r: PoseTags, f: PoseFilter) {
   if (isMinor(r.age) && isAdultOnly(r.clothes)) return false;
+  if (r.plus18 && isMinor(r.age)) return false;
+  if (f.rating.length && !f.rating.includes(r.plus18 ? 'plus18' : 'tout-public')) return false;
+  if (f.rating.includes('plus18') && isMinor(r.age)) return false;
   if (f.frame.length && !(r.frame && f.frame.includes(r.frame))) return false;
   if (f.sex.length && !(r.sex && f.sex.includes(r.sex))) return false;
   if (f.age.length && !(r.age && f.age.includes(r.age))) return false;

@@ -4,6 +4,7 @@ import {
   AGES,
   BODIES,
   FRAMES,
+  RATINGS,
   CLOTHES,
   POSITIONS,
   SEX,
@@ -96,7 +97,7 @@ export default function Timer() {
       setMyCount(l.length);
     });
   const matching = all.filter((r) => matches(r, filter)).length;
-  const filtered = filter.frame.length + filter.sex.length + filter.age.length + filter.body.length + filter.clothes.length + filter.pieces.length + filter.position.length > 0;
+  const filtered = filter.frame.length + filter.rating.length + filter.sex.length + filter.age.length + filter.body.length + filter.clothes.length + filter.pieces.length + filter.position.length > 0;
   const [adding, setAdding] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -349,6 +350,13 @@ export default function Timer() {
                 )}
               </div>
               <p className="tiny">Facultatif : sans choix, toutes les photos sont utilisées. Plusieurs choix possibles par critère.</p>
+              <ChipGroup
+                label="Contenu"
+                options={RATINGS}
+                value={filter.rating}
+                onChange={(rating) => setFilter({ ...filter, rating })}
+                disabled={(v) => v === 'plus18' && filter.age.some(isMinor)}
+              />
               <ChipGroup label="Cadrage" options={FRAMES} value={filter.frame} onChange={(frame) => setFilter({ ...filter, frame })} />
               <ChipGroup label="Sexe" options={SEX} value={filter.sex} onChange={(sex) => setFilter({ ...filter, sex })} />
               <ChipGroup
@@ -356,7 +364,7 @@ export default function Timer() {
                 options={AGES}
                 value={filter.age}
                 onChange={(age) => setFilter({ ...filter, age })}
-                disabled={(a) => isMinor(a) && (filter.clothes.some(isAdultOnly) || filter.pieces.some(isAdultOnlyPiece))}
+                disabled={(a) => isMinor(a) && (filter.rating.includes('plus18') || filter.clothes.some(isAdultOnly) || filter.pieces.some(isAdultOnlyPiece))}
               />
               <ChipGroup label="Corpulence" options={BODIES} value={filter.body} onChange={(body) => setFilter({ ...filter, body })} />
               <ChipGroup

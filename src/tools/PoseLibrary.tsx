@@ -57,6 +57,7 @@ export function ChipGroup<T extends string>({
 const one = <T,>(v: T[]): T | undefined => v[v.length - 1];
 const short = (r: PoseTags) =>
   [
+    r.plus18 && '+18',
     r.frame === 'visage' && 'Visage',
     r.sex && SEX.find((x) => x.v === r.sex)?.l[0],
     r.age && (r.age === 'enfant' ? 'Enf.' : r.age === 'ado' ? 'Ado' : r.age),
@@ -141,7 +142,8 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
 
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const anyMinor = selected.some((r) => isMinor(r.age));
-  const anyAdultOnly = selected.some((r) => isAdultOnly(r.clothes) || (r.pieces || []).some(isAdultOnlyPiece));
+  const allPlus18 = selected.length > 0 && selected.every((r) => r.plus18);
+  const anyAdultOnly = selected.some((r) => r.plus18 || isAdultOnly(r.clothes) || (r.pieces || []).some(isAdultOnlyPiece));
 
   return (
     <div className="card pose-lib">
@@ -181,6 +183,13 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
           </div>
           {open && (
             <div className="pl-editor">
+              <ChipGroup
+                label="Contenu"
+                options={[{ v: 'plus18', l: '+18 (osé)' }]}
+                value={allPlus18 ? ['plus18'] : []}
+                onChange={(v) => apply({ plus18: v.length ? true : undefined })}
+                disabled={() => anyMinor}
+              />
               <ChipGroup label="Cadrage" options={FRAMES} value={cur.frame ? [cur.frame] : []} onChange={(v) => apply({ frame: one(v) })} />
               <ChipGroup label="Sexe" options={SEX} value={cur.sex ? [cur.sex] : []} onChange={(v) => apply({ sex: one(v) })} />
               <ChipGroup
