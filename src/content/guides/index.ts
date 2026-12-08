@@ -50,7 +50,13 @@ const planches: Record<string, (string | [string, string])[]> = {
     ['Ventre et bassin', 'Un cercle pour le ventre au-dessus du nombril, puis le bassin : le pubis tombe à la moitié du corps.'],
     ['Jambe et pied', 'Genou sous la 6e ligne, cheville au-dessus du dessous du pied ; le talon est en arrière de l’axe.'],
     ['Bras et main', 'Coude au niveau de la taille, poignet au niveau du pubis : le bras pend le long du corps.'],
-    ['Contour propre', 'Efface la construction : cambrure du dos, fessier, ventre et poitrine forment une ligne en S.']
+    ['Contour propre', 'Efface la construction : cambrure du dos, fessier, ventre et poitrine forment une ligne en S.'],
+    ['Limite ombre/lumière', 'Lumière en haut à gauche, devant elle : un trait léger sépare la lumière de l’ombre sur chaque forme.'],
+    ['Masse d’ombre', 'Une seule valeur claire, en hachures parallèles, sur tout l’arrière de chaque forme : nuque, dos, fessier, arrière des jambes.'],
+    ['Ombres propres et modelé', 'Fonce la bande juste après la limite, ajoute les ombres portées (sous la poitrine, sous le fessier) et arrondis les volumes.'],
+    ['Repères anatomiques', 'Clavicule, creux des reins, crête iliaque, rotule, tendon d’Achille : reste subtil.'],
+    ['Visage et cheveux', 'Profil structuré (orbite, nez, lèvres, menton), oreille, cheveux tirés en chignon bas qui suivent le crâne.'],
+    ['Rendu final', 'Contraste renforcé, accents sombres aux points de contact, contour perdu côté lumière, petite ombre au sol sous les pieds.']
   ]
 };
 
@@ -67,7 +73,7 @@ function slot(id: string, title: string, short: string): Guide {
       viewBox: '',
       layers: [],
       images: imgs(id, steps.length),
-      author: id === 'corps-femme-profil' ? 'Clément' : 'Clément (construction) · rendu Gemini',
+      author: 'Clément (construction) · rendu Gemini',
       steps: steps.map((t) => (typeof t === 'string' ? { title: t } : { title: t[0], tip: t[1] }))
     };
   return { id, title, short, level: 'Moyen', viewBox: '', layers: [], steps: [], pending: true };
