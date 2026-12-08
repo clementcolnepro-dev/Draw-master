@@ -242,6 +242,57 @@ export default function Timer() {
   const skip = () => {
     end.current = Date.now();
   };
+  // Revient à la pose précédente (ou reprend la pose en cours pendant la pause entre deux croquis).
+  const back = () => {
+    const wasPaused = state === 'paused';
+    const cur = wasPaused ? prevState.current : state;
+    if (cur === 'run' && round <= 1) return;
+    if (cur === 'run') setRound((r) => Math.max(1, r - 1));
+    end.current = Date.now() + dur * 1000;
+    setLeft(dur);
+    if (wasPaused) prevState.current = 'run';
+    else setState('run');
+  };
+
+  // Loupe : garder le doigt appuyé sur la photo pour zoomer à cet endroit.
+  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
+  const [zoomLevel, setZoomLevel] = useState(() => Number(localStorage.getItem('dm-croquis-zoom')) || 2.5);
+  const pressTimer = useRef<ReturnType<typeof setTimeout>>();
+  const pressPos = useRef({ x: 0, y: 0 });
+  const zoomed = useRef(false);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const relPos = (e: React.PointerEvent) => {
+    const b = stageRef.current!.getBoundingClientRect();
+    return { x: ((e.clientX - b.left) / b.width) * 100, y: ((e.clientY - b.top) / b.height) * 100 };
+  };
+  const onPressDown = (e: React.PointerEvent) => {
+    zoomed.current = false;
+    pressPos.current = { x: e.clientX, y: e.clientY };
+    const pos = relPos(e);
+    clearTimeout(pressTimer.current);
+    pressTimer.current = setTimeout(() => {
+      zoomed.current = true;
+      setZoom(pos);
+      navigator.vibrate?.(15);
+    }, 250);
+  };
+  const onPressMove = (e: React.PointerEvent) => {
+    if (zoom) setZoom(relPos(e));
+    else if (Math.hypot(e.clientX - pressPos.current.x, e.clientY - pressPos.current.y) > 12) clearTimeout(pressTimer.current);
+  };
+  const onPressEnd = () => {
+    clearTimeout(pressTimer.current);
+    setZoom(null);
+  };
+  const cycleZoom = () => {
+    const next = zoomLevel >= 4 ? 1.5 : zoomLevel >= 2.5 ? 4 : 2.5;
+    setZoomLevel(next);
+    try {
+      localStorage.setItem('dm-croquis-zoom', String(next));
+    } catch {
+      /* rien */
+    }
+  };
   const stop = () => {
     setState('idle');
     unlock();
@@ -426,8 +477,26 @@ export default function Timer() {
     const pct = total ? Math.min(100, (left / total) * 100) : 0;
     return (
       <div className={`pose-full ${state}${hud ? '' : ' hud-off'}`}>
-        <div className={state === 'rest' ? 'pose-stage resting' : 'pose-stage'} onClick={toggleHud}>
-          {shown && <img src={shown.url} alt="Modèle à dessiner" style={mirror ? { transform: 'scaleX(-1)' } : undefined} />}
+        <div
+          ref={stageRef}
+          className={state === 'rest' ? 'pose-stage resting' : 'pose-stage'}
+          onClick={() => {
+            if (!zoomed.current) toggleHud();
+            zoomed.current = false;
+          }}
+          onPointerDown={onPressDown}
+          onPointerMove={onPressMove}
+          onPointerUp={onPressEnd}
+          onPointerCancel={onPressEnd}
+          onPointerLeave={onPressEnd}
+          onContextMenu={(e) => e.preventDefault()}
+        >
+          <div
+            className={zoom ? 'pose-zoom on' : 'pose-zoom'}
+            style={zoom ? { transformOrigin: `${zoom.x}% ${zoom.y}%`, transform: `scale(${zoomLevel})` } : undefined}
+          >
+            {shown && <img src={shown.url} alt="Modèle à dessiner" draggable={false} style={mirror ? { transform: 'scaleX(-1)' } : undefined} />}
+          </div>
           {state === 'rest' && <div className="pose-next">Pose suivante dans {left} s</div>}
         </div>
 
@@ -453,17 +522,23 @@ export default function Timer() {
             <button className="btn ghost small" onClick={togglePause}>
               {state === 'paused' ? '▶ Reprendre' : '❚❚ Pause'}
             </button>
+            <button className="btn ghost small" onClick={back} disabled={state !== 'rest' && !(state === 'paused' && prevState.current === 'rest') && round <= 1}>
+              ⏮ Précédent
+            </button>
             <button className="btn ghost small" onClick={skip}>
               ⏭ Suivant
             </button>
             <button className="btn ghost small" onClick={() => setMirror((m) => !m)}>
               ⇋ Miroir
             </button>
+            <button className="btn ghost small" onClick={cycleZoom}>
+              🔍 ×{zoomLevel}
+            </button>
             <button className="btn danger small" onClick={stop}>
               ■ Arrêter
             </button>
           </div>
-          <p className="tiny muted">Touche la photo pour afficher ou masquer les commandes.</p>
+          <p className="tiny muted">Touche la photo pour afficher ou masquer les commandes. Garde le doigt appuyé pour zoomer.</p>
         </div>
       </div>
     );

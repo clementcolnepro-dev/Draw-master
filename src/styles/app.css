@@ -370,6 +370,9 @@ textarea { resize: vertical; }
 .pose-stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
 .pose-stage img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; transition: opacity .3s, filter .3s; }
+.pose-stage { touch-action: none; }
+.pose-zoom { width: 100%; height: 100%; transition: transform .18s ease-out; }
+.pose-zoom.on { transition: transform .18s ease-out, transform-origin 0s; }
 .pose-stage.resting img { opacity: .35; filter: blur(3px); }
 .pose-full .pose-next { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 40%); text-align: center; font-size: 1.2rem; }
 .pose-bar { position: absolute; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top) + 4px); pointer-events: none; }
