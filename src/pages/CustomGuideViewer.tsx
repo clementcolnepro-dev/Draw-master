@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { getCustomGuide, type CustomGuide } from '../lib/db';
 import { useProgress, useStudyTime } from '../lib/progress';
 import { PageHeader } from '../components/ui';
+import { StepLightbox } from '../components/StepLightbox';
 
 export default function CustomGuideViewer() {
   const { id } = useParams();
@@ -11,7 +12,7 @@ export default function CustomGuideViewer() {
   const { p, setGuideDone } = useProgress();
   const strip = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const [zoom, setZoom] = useState(false);
+  const [full, setFull] = useState(false);
   useStudyTime();
 
   useEffect(() => {
@@ -51,13 +52,13 @@ export default function CustomGuideViewer() {
       <PageHeader title={g.title} kicker="★ Mes modèles" back="/dessiner#perso" />
 
       <div
-        className={zoom ? 'viewer-fig photo-step zoom' : 'viewer-fig photo-step'}
-        onClick={() => setZoom(!zoom)}
+        className="viewer-fig photo-step"
+        onClick={() => setFull(true)}
         onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
         onTouchEnd={(e) => {
           const t = touch.current;
           touch.current = null;
-          if (!t || zoom) return;
+          if (!t) return;
           const dx = e.changedTouches[0].clientX - t.x;
           const dy = e.changedTouches[0].clientY - t.y;
           if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) go(step + (dx < 0 ? 1 : -1));
@@ -67,9 +68,14 @@ export default function CustomGuideViewer() {
         <div className="step-badge">
           {step + 1} / {n}
         </div>
+        <span className="full-hint" aria-hidden="true">
+          ⛶
+        </span>
       </div>
 
-      <div className="step-caption">{caption ? <b>{caption}</b> : <span className="tiny">Touche l’image pour l’agrandir.</span>}</div>
+      {full && <StepLightbox images={urls} step={step} onStep={go} onClose={() => setFull(false)} caption={caption ? { title: caption } : undefined} />}
+
+      <div className="step-caption">{caption ? <b>{caption}</b> : <span className="tiny">Touche l’image pour l’afficher en plein écran.</span>}</div>
 
       <div className="step-nav">
         <button className="btn ghost" disabled={step === 0} onClick={() => go(step - 1)} aria-label="Étape précédente">

@@ -4,7 +4,7 @@ import type { Guide, GuideCategory, GuideGroup } from './types';
  * Arborescence de l'onglet « Dessiner » : catégorie → sous-catégorie → modèle.
  * Chaque modèle est un emplacement « à venir » tant qu'il n'a pas ses planches.
  * Pour ajouter les planches d'un modèle : mettre les images dans public/guides/<id>/01.jpg, 02.jpg…
- * puis les déclarer dans `planches` ci-dessous (id → titres des étapes).
+ * puis les recadrer avec `python3 scripts/crop-guides.py <id>` et les déclarer dans `planches` ci-dessous (id → titres des étapes).
  */
 
 /** Planches disponibles : id du modèle → étapes (titre, ou [titre, astuce]) ; une image par étape. */

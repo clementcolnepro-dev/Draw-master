@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { categoryOfGuide, groupOfGuide, guideById } from '../content/guides';
 import { GuideFigure } from '../components/GuideFigure';
+import { StepLightbox } from '../components/StepLightbox';
 import { useProgress, useStudyTime } from '../lib/progress';
 import { PageHeader } from '../components/ui';
 import NotFound from './NotFound';
@@ -23,6 +24,7 @@ export default function GuideViewer() {
   const { p, setGuideDone, setLastGuide } = useProgress();
   const [prefs, setPrefs] = useState(loadPrefs);
   const [clean, setClean] = useState(false);
+  const [full, setFull] = useState(false);
   const strip = useRef<HTMLDivElement>(null);
   const touch = useRef<{ x: number; y: number } | null>(null);
   useStudyTime();
@@ -80,6 +82,7 @@ export default function GuideViewer() {
 
       <div
         className={g.images ? "viewer-fig photo-step" : "viewer-fig"}
+        onClick={g.images ? () => setFull(true) : undefined}
         onTouchStart={(e) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY })}
         onTouchEnd={(e) => {
           const t = touch.current;
@@ -94,7 +97,22 @@ export default function GuideViewer() {
         <div className="step-badge">
           {step + 1} / {n}
         </div>
+        {g.images && (
+          <span className="full-hint" aria-hidden="true">
+            ⛶
+          </span>
+        )}
       </div>
+
+      {full && g.images && (
+        <StepLightbox
+          images={g.images.map((u) => import.meta.env.BASE_URL + u)}
+          step={step}
+          onStep={go}
+          onClose={() => setFull(false)}
+          caption={g.steps[step]}
+        />
+      )}
 
       <div className="step-caption">
         <b>{g.steps[step].title}</b>
@@ -120,7 +138,7 @@ export default function GuideViewer() {
       </div>
 
       {g.images ? (
-        <p className="tiny muted">Dessins de {g.author || 'l’auteur'}.</p>
+        <p className="tiny muted">Touche la planche pour l’afficher en plein écran. Dessins de {g.author || 'l’auteur'}.</p>
       ) : (
       <div className="chips">
         <button className={prefs.highlight ? 'chip on' : 'chip'} onClick={() => setPrefs({ ...prefs, highlight: !prefs.highlight })}>
