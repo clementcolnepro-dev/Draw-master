@@ -41,6 +41,16 @@ const planches: Record<string, (string | [string, string])[]> = {
     ['Omoplates et colonne', 'Renforce le bord interne des omoplates et le trapèze, sans muscler le dos.'],
     ['Ombre au sol', 'Petite ombre portée sous les talons, décalée vers la droite comme la lumière.'],
     ['Rendu final', 'Chignon qui suit l’arrondi du crâne, oreilles et mains structurées, accents sombres aux points de contact.']
+  ],
+  'corps-femme-profil': [
+    ['Axe et repères', 'Mêmes lignes que de face et de dos : 8 têtes, du haut du crâne au dessous du pied.'],
+    ['Tête et cou', 'De profil, le crâne déborde nettement vers l’arrière ; la mâchoire descend en biais jusqu’au menton.'],
+    ['Cage thoracique et épaule', 'La cage penche légèrement vers l’arrière ; l’épaule est une sphère posée au-dessus de l’axe.'],
+    ['Poitrine', 'Elle part du haut de la cage et sa pointe tombe sur la ligne des mamelons.'],
+    ['Ventre et bassin', 'Un cercle pour le ventre au-dessus du nombril, puis le bassin : le pubis tombe à la moitié du corps.'],
+    ['Jambe et pied', 'Genou sous la 6e ligne, cheville au-dessus du dessous du pied ; le talon est en arrière de l’axe.'],
+    ['Bras et main', 'Coude au niveau de la taille, poignet au niveau du pubis : le bras pend le long du corps.'],
+    ['Contour propre', 'Efface la construction : cambrure du dos, fessier, ventre et poitrine forment une ligne en S.']
   ]
 };
 
@@ -57,7 +67,7 @@ function slot(id: string, title: string, short: string): Guide {
       viewBox: '',
       layers: [],
       images: imgs(id, steps.length),
-      author: 'Clément (construction) · rendu Gemini',
+      author: id === 'corps-femme-profil' ? 'Clément' : 'Clément (construction) · rendu Gemini',
       steps: steps.map((t) => (typeof t === 'string' ? { title: t } : { title: t[0], tip: t[1] }))
     };
   return { id, title, short, level: 'Moyen', viewBox: '', layers: [], steps: [], pending: true };
