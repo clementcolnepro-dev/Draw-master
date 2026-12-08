@@ -11,7 +11,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       injectRegister: false,
-      includeAssets: ['icons/*.png', 'favicon.svg'],
+      includeAssets: ['icons/*.png', 'favicon.png', 'logo.png'],
       manifest: {
         name: 'Draw Master — École de dessin réaliste',
         short_name: 'Draw Master',
