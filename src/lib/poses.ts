@@ -24,11 +24,13 @@ export type Sex = 'femme' | 'homme';
 export type Age = 'enfant' | 'ado' | '18-29' | '30-49' | '50-69' | '70+';
 /** Niveau de tenue (du plus dénudé au plus habillé). */
 export type Clothes = 'nu' | 'lingerie' | 'seconde-peau' | 'courte' | 'casual' | 'chic';
+export type Body = 'skinny' | 'fit' | 'normal' | 'chubby' | 'big';
 export type Position = 'debout' | 'assis' | 'allonge' | 'dos' | 'drole' | 'divers';
 
 export interface PoseTags {
   sex?: Sex;
   age?: Age;
+  body?: Body;
   clothes?: Clothes;
   /** Pièces de vêtement visibles, parmi celles du niveau de tenue. */
   pieces?: string[];
@@ -50,6 +52,13 @@ export const AGES: { v: Age; l: string }[] = [
   { v: '30-49', l: '30–49 ans' },
   { v: '50-69', l: '50–69 ans' },
   { v: '70+', l: '70–100 ans' }
+];
+export const BODIES: { v: Body; l: string }[] = [
+  { v: 'skinny', l: 'Skinny' },
+  { v: 'fit', l: 'Fit' },
+  { v: 'normal', l: 'Normal' },
+  { v: 'chubby', l: 'Chubby' },
+  { v: 'big', l: 'Big' }
 ];
 export const CLOTHES: { v: Clothes; l: string }[] = [
   { v: 'nu', l: 'Nu' },
@@ -158,11 +167,12 @@ export async function addMyPoses(images: Blob[], tags: PoseTags = {}): Promise<P
 export interface PoseFilter {
   sex: Sex[];
   age: Age[];
+  body: Body[];
   clothes: Clothes[];
   pieces: string[];
   position: Position[];
 }
-export const emptyFilter = (): PoseFilter => ({ sex: [], age: [], clothes: [], pieces: [], position: [] });
+export const emptyFilter = (): PoseFilter => ({ sex: [], age: [], body: [], clothes: [], pieces: [], position: [] });
 
 const FILTER_KEY = 'dm-croquis-filtre';
 export function loadFilter(): PoseFilter {
@@ -188,6 +198,7 @@ export function matches(r: PoseTags, f: PoseFilter) {
   if (isMinor(r.age) && isAdultOnly(r.clothes)) return false;
   if (f.sex.length && !(r.sex && f.sex.includes(r.sex))) return false;
   if (f.age.length && !(r.age && f.age.includes(r.age))) return false;
+  if (f.body.length && !(r.body && f.body.includes(r.body))) return false;
   if (f.clothes.length && !(r.clothes && f.clothes.includes(r.clothes))) return false;
   if (f.pieces.length && !(r.pieces || []).some((p) => f.pieces.includes(p))) return false;
   if (f.position.length && !(r.position && f.position.includes(r.position))) return false;

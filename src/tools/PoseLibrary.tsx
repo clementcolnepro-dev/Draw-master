@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import {
   AGES,
+  BODIES,
   CLOTHES,
   POSITIONS,
   SEX,
@@ -57,6 +58,7 @@ const short = (r: PoseTags) =>
   [
     r.sex && SEX.find((x) => x.v === r.sex)?.l[0],
     r.age && (r.age === 'enfant' ? 'Enf.' : r.age === 'ado' ? 'Ado' : r.age),
+    r.body && BODIES.find((x) => x.v === r.body)?.l,
     r.clothes && CLOTHES.find((x) => x.v === r.clothes)?.l.replace(/ \(.*\)| \/.*$/, ''),
     r.pieces?.length && piecesFor([r.clothes]).filter((p) => r.pieces!.includes(p.v)).map((p) => p.l).join(', '),
     r.position && POSITIONS.find((x) => x.v === r.position)?.l
@@ -88,14 +90,14 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
     loadMyPoses().then(setList);
   }, []);
 
-  const shown = onlyUntagged ? list.filter((r) => !r.sex && !r.age && !r.clothes && !r.pieces?.length && !r.position) : list;
+  const shown = onlyUntagged ? list.filter((r) => !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.position) : list;
   const selected = list.filter((r) => sel.includes(r.id));
   // Valeur commune aux photos sélectionnées (sinon rien d'allumé).
   const common = <K extends keyof PoseTags>(k: K) => {
     const vals = new Set(selected.map((r) => r[k]));
     return vals.size === 1 ? ([...vals][0] as PoseTags[K]) : undefined;
   };
-  const cur: PoseTags = { sex: common('sex'), age: common('age'), clothes: common('clothes'), position: common('position') };
+  const cur: PoseTags = { sex: common('sex'), age: common('age'), body: common('body'), clothes: common('clothes'), position: common('position') };
   // Pièces : allumées si toutes les photos sélectionnées les ont.
   const curPieces = selected.length ? (selected[0].pieces || []).filter((p) => selected.every((r) => r.pieces?.includes(p))) : [];
   const setPieces = async (v: string[]) => {
@@ -171,6 +173,7 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
             onChange={(v) => apply({ age: one(v) })}
             disabled={(a) => anyAdultOnly && isMinor(a)}
           />
+          <ChipGroup label="Corpulence" options={BODIES} value={cur.body ? [cur.body] : []} onChange={(v) => apply({ body: one(v) })} />
           <ChipGroup
             label="Niveau de tenue"
             options={CLOTHES}
