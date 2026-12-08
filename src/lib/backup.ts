@@ -251,16 +251,24 @@ export async function importBackup(file: Blob): Promise<{ poses: number; customG
     const val = unpackBlobs(raw, files);
     if (k === POSE_KEY) {
       const cur = toRecords(((await d.get('kv', POSE_KEY)) as unknown[] | undefined) || []);
-      const seen = new Set(await Promise.all(cur.map((r) => fingerprint(r.image))));
+      const prints = await Promise.all(cur.map((r) => fingerprint(r.image)));
+      const index = new Map(prints.map((f, i) => [f, i]));
       const add = [];
+      let retagged = 0;
       for (const r of toRecords(val as unknown[])) {
         const f = await fingerprint(r.image);
-        if (!seen.has(f)) {
-          seen.add(f);
+        const i = index.get(f);
+        if (i === undefined) {
+          index.set(f, -1);
           add.push({ ...r, image: new Blob([await r.image.arrayBuffer()], { type: r.image.type }) });
+        } else if (i >= 0) {
+          // Photo déjà présente : on reprend le classement de la sauvegarde.
+          const { id, image } = cur[i];
+          cur[i] = { ...r, id, image };
+          retagged++;
         }
       }
-      if (add.length) await d.put('kv', [...cur, ...add], POSE_KEY);
+      if (add.length || retagged) await d.put('kv', [...cur, ...add], POSE_KEY);
       addedPoses = add.length;
     } else if ((await d.get('kv', k)) === undefined) {
       await d.put('kv', await materialize(val), k);
