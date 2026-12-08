@@ -429,7 +429,15 @@ textarea { resize: vertical; }
 .chip:disabled { opacity: .3; cursor: default; }
 .pose-filter, .pose-lib { margin: 0; }
 .pose-filter .chips, .pose-lib .chips { margin: .3rem 0 .5rem; }
-.pl-editor { position: sticky; top: 0; z-index: 2; background: var(--card); border-bottom: 1px solid var(--line); padding: .5rem 0; margin: .4rem 0; }
+.pl-sheet { position: fixed; left: 0; right: 0; bottom: calc(var(--tab-h) + env(safe-area-inset-bottom)); z-index: 15; background: var(--card); border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(0,0,0,.45); border-radius: 14px 14px 0 0; padding: .5rem 14px; max-width: 720px; margin: 0 auto; }
+.pl-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pl-bar .row { gap: 6px; }
+.pl-editor { max-height: 42vh; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-top: .4rem; padding-bottom: .3rem; }
+.pl-editor .label { font-size: .78rem; }
+.pl-editor .chips { margin: .2rem 0 .45rem; gap: 5px; }
+.pl-editor .chip { padding: 4px 10px; font-size: .8rem; }
+.pl-grid.pad { padding-bottom: 70px; }
+.pl-grid.pad-open { padding-bottom: calc(42vh + 80px); }
 .pl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: .6rem; }
 .pl-thumb { position: relative; padding: 0; border: 2px solid transparent; border-radius: 10px; overflow: hidden; background: var(--bg2); aspect-ratio: 3 / 4; cursor: pointer; }
 .pl-thumb.on { border-color: var(--gold); }

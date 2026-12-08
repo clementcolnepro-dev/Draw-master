@@ -87,6 +87,7 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
   const [sel, setSel] = useState<string[]>(initialSelection || []);
   const [onlyUntagged, setOnlyUntagged] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     loadMyPoses().then(setList);
@@ -166,44 +167,53 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
       </div>
 
       {sel.length > 0 && (
-        <div className="pl-editor">
-          <ChipGroup label="Cadrage" options={FRAMES} value={cur.frame ? [cur.frame] : []} onChange={(v) => apply({ frame: one(v) })} />
-          <ChipGroup label="Sexe" options={SEX} value={cur.sex ? [cur.sex] : []} onChange={(v) => apply({ sex: one(v) })} />
-          <ChipGroup
-            label="Âge"
-            options={AGES}
-            value={cur.age ? [cur.age] : []}
-            onChange={(v) => apply({ age: one(v) })}
-            disabled={(a) => anyAdultOnly && isMinor(a)}
-          />
-          <ChipGroup label="Corpulence" options={BODIES} value={cur.body ? [cur.body] : []} onChange={(v) => apply({ body: one(v) })} />
-          <ChipGroup
-            label="Niveau de tenue"
-            options={CLOTHES}
-            value={cur.clothes ? [cur.clothes] : []}
-            onChange={(v) => apply({ clothes: one(v) })}
-            disabled={(c) => anyMinor && isAdultOnly(c)}
-          />
-          {cur.clothes && piecesFor([cur.clothes]).length > 0 && (
-            <ChipGroup
-              label="Vêtements (plusieurs possibles)"
-              options={piecesFor([cur.clothes])}
-              value={curPieces}
-              onChange={setPieces}
-              disabled={(p) => anyMinor && isAdultOnlyPiece(p)}
-            />
-          )}
-          <ChipGroup label="Position" options={POSITIONS} value={cur.position ? [cur.position] : []} onChange={(v) => apply({ position: one(v) })} />
-          <div className="row between">
+        <div className={open ? 'pl-sheet open' : 'pl-sheet'}>
+          <div className="pl-bar">
             <span className="tiny">{saving ? 'Enregistrement…' : `${sel.length} photo${sel.length > 1 ? 's' : ''} sélectionnée${sel.length > 1 ? 's' : ''}`}</span>
-            <button className="btn danger small" onClick={remove}>
-              Supprimer
-            </button>
+            <div className="row">
+              <button className="btn small" onClick={() => setOpen((v) => !v)}>
+                {open ? 'Masquer ▾' : 'Classer ▴'}
+              </button>
+              <button className="btn danger small" onClick={remove}>
+                Supprimer
+              </button>
+            </div>
           </div>
+          {open && (
+            <div className="pl-editor">
+              <ChipGroup label="Cadrage" options={FRAMES} value={cur.frame ? [cur.frame] : []} onChange={(v) => apply({ frame: one(v) })} />
+              <ChipGroup label="Sexe" options={SEX} value={cur.sex ? [cur.sex] : []} onChange={(v) => apply({ sex: one(v) })} />
+              <ChipGroup
+                label="Âge"
+                options={AGES}
+                value={cur.age ? [cur.age] : []}
+                onChange={(v) => apply({ age: one(v) })}
+                disabled={(a) => anyAdultOnly && isMinor(a)}
+              />
+              <ChipGroup label="Corpulence" options={BODIES} value={cur.body ? [cur.body] : []} onChange={(v) => apply({ body: one(v) })} />
+              <ChipGroup
+                label="Niveau de tenue"
+                options={CLOTHES}
+                value={cur.clothes ? [cur.clothes] : []}
+                onChange={(v) => apply({ clothes: one(v) })}
+                disabled={(c) => anyMinor && isAdultOnly(c)}
+              />
+              {cur.clothes && piecesFor([cur.clothes]).length > 0 && (
+                <ChipGroup
+                  label="Vêtements (plusieurs possibles)"
+                  options={piecesFor([cur.clothes])}
+                  value={curPieces}
+                  onChange={setPieces}
+                  disabled={(p) => anyMinor && isAdultOnlyPiece(p)}
+                />
+              )}
+              <ChipGroup label="Position" options={POSITIONS} value={cur.position ? [cur.position] : []} onChange={(v) => apply({ position: one(v) })} />
+            </div>
+          )}
         </div>
       )}
 
-      <div className="pl-grid">
+      <div className={sel.length ? (open ? 'pl-grid pad-open' : 'pl-grid pad') : 'pl-grid'}>
         {shown.map((r) => (
           <Thumb key={r.id} r={r} on={sel.includes(r.id)} onClick={() => toggle(r.id)} />
         ))}
