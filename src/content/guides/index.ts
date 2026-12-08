@@ -57,6 +57,16 @@ const planches: Record<string, (string | [string, string])[]> = {
     ['Repères anatomiques', 'Clavicule, creux des reins, crête iliaque, rotule, tendon d’Achille : reste subtil.'],
     ['Visage et cheveux', 'Profil structuré (orbite, nez, lèvres, menton), oreille, cheveux tirés en chignon bas qui suivent le crâne.'],
     ['Rendu final', 'Contraste renforcé, accents sombres aux points de contact, contour perdu côté lumière, petite ombre au sol sous les pieds.']
+  ],
+  'corps-femme-trois-quarts': [
+    ['Tête et cou', 'Une sphère pour le crâne, coupée par la croix du visage tournée vers la gauche ; un cylindre pour le cou.'],
+    ['Cage thoracique et épaules', 'Une boîte en perspective : on voit sa face avant et son côté. Elle descend jusqu’au-dessus du nombril ; une sphère à chaque épaule.'],
+    ['Ligne médiane', 'La ligne du milieu du buste suit la face avant de la boîte : c’est elle qui place la poitrine et le nombril en 3/4.'],
+    ['Ventre et bassin', 'Une sphère pour le ventre, puis le bassin en boîte : sa pointe basse tombe au pubis, à la moitié du corps.'],
+    ['Jambes et pieds', 'Cuisses et mollets en cylindres, sphères aux genoux et aux chevilles ; le pied le plus proche est plus long, l’autre plus raccourci.'],
+    ['Bras et mains', 'Coude au niveau de la taille, poignet au niveau du pubis ; le bras du fond est presque caché par le corps.'],
+    ['Contour sur la construction', 'Fais passer le contour définitif autour des volumes : épaule, poitrine, creux de la taille, hanche, genoux.'],
+    ['Contour propre', 'Efface la construction : il ne reste que la silhouette.']
   ]
 };
 
