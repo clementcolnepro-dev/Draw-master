@@ -255,7 +255,7 @@ export default function Timer() {
   };
 
   // Loupe : garder le doigt appuyé sur la photo pour zoomer à cet endroit.
-  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
+  const [zoom, setZoom] = useState<{ x: number; y: number; dy: number } | null>(null);
   const [zoomLevel, setZoomLevel] = useState(() => Number(localStorage.getItem('dm-croquis-zoom')) || 2.5);
   const pressTimer = useRef<ReturnType<typeof setTimeout>>();
   const pressPos = useRef({ x: 0, y: 0 });
@@ -263,7 +263,10 @@ export default function Timer() {
   const stageRef = useRef<HTMLDivElement>(null);
   const relPos = (e: React.PointerEvent) => {
     const b = stageRef.current!.getBoundingClientRect();
-    return { x: ((e.clientX - b.left) / b.width) * 100, y: ((e.clientY - b.top) / b.height) * 100 };
+    // L'endroit zoomé s'affiche au-dessus du doigt (en dessous s'il est tout en haut de l'écran).
+    const off = Math.min(140, b.height * 0.18);
+    const dy = e.clientY - b.top < off + 60 ? off : -off;
+    return { x: ((e.clientX - b.left) / b.width) * 100, y: ((e.clientY - b.top) / b.height) * 100, dy };
   };
   const onPressDown = (e: React.PointerEvent) => {
     zoomed.current = false;
@@ -493,7 +496,7 @@ export default function Timer() {
         >
           <div
             className={zoom ? 'pose-zoom on' : 'pose-zoom'}
-            style={zoom ? { transformOrigin: `${zoom.x}% ${zoom.y}%`, transform: `scale(${zoomLevel})` } : undefined}
+            style={zoom ? { transformOrigin: `${zoom.x}% ${zoom.y}%`, transform: `translateY(${zoom.dy}px) scale(${zoomLevel})` } : undefined}
           >
             {shown && <img src={shown.url} alt="Modèle à dessiner" draggable={false} style={mirror ? { transform: 'scaleX(-1)' } : undefined} />}
           </div>
