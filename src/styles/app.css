@@ -455,8 +455,8 @@ textarea { resize: vertical; }
 .full-hint { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px;
   background: rgba(28, 27, 25, .7); color: var(--gold2); font-size: 1.05rem; pointer-events: none; }
 .lb { position: fixed; inset: 0; z-index: 100; background: #fff; overscroll-behavior: contain; }
-.lb-stage { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.lb-stage { position: absolute; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none;
+  top: calc(env(safe-area-inset-top) + 56px); right: env(safe-area-inset-right); bottom: env(safe-area-inset-bottom); left: env(safe-area-inset-left); }
 .lb-zoom { width: 100%; height: 100%; transform-origin: 0 0; }
 .lb-zoom img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; -webkit-touch-callout: none; }
 .lb-hud { position: absolute; left: 0; right: 0; transition: opacity .25s, transform .25s; }

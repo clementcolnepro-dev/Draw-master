@@ -14,7 +14,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent / "public" / "guides"
-MARGIN = 0.04  # marge autour du dessin, en part de la plus grande dimension du cadre
+MARGIN = 0.08  # marge autour du dessin, en part de la plus grande dimension du cadre
 THRESHOLD = 40  # écart au blanc à partir duquel un pixel compte comme dessiné
 
 

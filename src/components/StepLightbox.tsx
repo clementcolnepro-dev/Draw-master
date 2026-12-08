@@ -111,7 +111,7 @@ export function StepLightbox({
       const by = oy + box.t * el.naturalHeight * c;
       const bw = (box.r - box.l) * el.naturalWidth * c;
       const bh = (box.b - box.t) * el.naturalHeight * c;
-      const s = Math.min(6, (w * 0.94) / bw, (h * 0.94) / bh);
+      const s = Math.min(6, (w * 0.84) / bw, (h * 0.82) / bh);
       if (s > 1.05) view = fit({ s, x: w / 2 - (bx + bw / 2) * s, y: h / 2 - (by + bh / 2) * s });
     }
     home.current = view;
