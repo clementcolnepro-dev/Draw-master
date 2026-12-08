@@ -23,7 +23,7 @@ const MY_KEY = 'pose-photos';
 export type Sex = 'femme' | 'homme';
 export type Age = 'enfant' | 'ado' | '18-29' | '30-49' | '50-69' | '70+';
 export type Clothes = 'nu' | 'sport' | 'casual' | 'chic' | 'sexy';
-export type Position = 'debout' | 'assis' | 'allonge';
+export type Position = 'debout' | 'assis' | 'allonge' | 'dos' | 'drole' | 'divers';
 
 export interface PoseTags {
   sex?: Sex;
@@ -58,7 +58,10 @@ export const CLOTHES: { v: Clothes; l: string }[] = [
 export const POSITIONS: { v: Position; l: string }[] = [
   { v: 'debout', l: 'Debout' },
   { v: 'assis', l: 'Assis' },
-  { v: 'allonge', l: 'Allongé' }
+  { v: 'allonge', l: 'Allongé' },
+  { v: 'dos', l: 'De dos' },
+  { v: 'drole', l: 'Drôle' },
+  { v: 'divers', l: 'Divers' }
 ];
 
 /** Mineurs : jamais associés aux tenues « nu » ou « sexy », ni au classement ni au filtrage. */
