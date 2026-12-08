@@ -9,6 +9,8 @@ import {
   emptyFilter,
   fetchPoses,
   isAdultOnly,
+  isAdultOnlyPiece,
+  piecesFor,
   isMinor,
   loadFilter,
   loadMyPoses,
@@ -92,7 +94,7 @@ export default function Timer() {
       setMyCount(l.length);
     });
   const matching = all.filter((r) => matches(r, filter)).length;
-  const filtered = filter.sex.length + filter.age.length + filter.clothes.length + filter.position.length > 0;
+  const filtered = filter.sex.length + filter.age.length + filter.clothes.length + filter.pieces.length + filter.position.length > 0;
   const [adding, setAdding] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -351,19 +353,31 @@ export default function Timer() {
                 options={AGES}
                 value={filter.age}
                 onChange={(age) => setFilter({ ...filter, age })}
-                disabled={(a) => isMinor(a) && filter.clothes.some(isAdultOnly)}
+                disabled={(a) => isMinor(a) && (filter.clothes.some(isAdultOnly) || filter.pieces.some(isAdultOnlyPiece))}
               />
               <ChipGroup
-                label="Tenue"
+                label="Niveau de tenue"
                 options={CLOTHES}
                 value={filter.clothes}
-                onChange={(clothes) => setFilter({ ...filter, clothes })}
+                onChange={(clothes) => {
+                  const ok = new Set(piecesFor(clothes).map((p) => p.v));
+                  setFilter({ ...filter, clothes, pieces: filter.pieces.filter((p) => ok.has(p)) });
+                }}
                 disabled={(c) => isAdultOnly(c) && filter.age.some(isMinor)}
               />
+              {piecesFor(filter.clothes).length > 0 && (
+                <ChipGroup
+                  label="Vêtements"
+                  options={piecesFor(filter.clothes)}
+                  value={filter.pieces}
+                  onChange={(pieces) => setFilter({ ...filter, pieces })}
+                  disabled={(p) => isAdultOnlyPiece(p) && filter.age.some(isMinor)}
+                />
+              )}
               <ChipGroup label="Position" options={POSITIONS} value={filter.position} onChange={(position) => setFilter({ ...filter, position })} />
               <p className={matching ? 'tiny' : 'tiny error'}>
                 {matching} photo{matching > 1 ? 's' : ''} sur {myCount} correspond{matching > 1 ? 'ent' : ''}
-                {filtered && all.some((r) => !r.sex && !r.age && !r.clothes && !r.position) ? ' (les photos non classées sont exclues quand un filtre est actif)' : ''}
+                {filtered && all.some((r) => !r.sex && !r.age && !r.clothes && !r.pieces?.length && !r.position) ? ' (les photos non classées sont exclues quand un filtre est actif)' : ''}
               </p>
             </div>
           )}

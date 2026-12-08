@@ -7,7 +7,9 @@ import {
   cleanTags,
   isAdultOnly,
   isMinor,
+  isAdultOnlyPiece,
   loadMyPoses,
+  piecesFor,
   saveMyPoses,
   type PoseRecord,
   type PoseTags
@@ -55,7 +57,8 @@ const short = (r: PoseTags) =>
   [
     r.sex && SEX.find((x) => x.v === r.sex)?.l[0],
     r.age && (r.age === 'enfant' ? 'Enf.' : r.age === 'ado' ? 'Ado' : r.age),
-    r.clothes && CLOTHES.find((x) => x.v === r.clothes)?.l,
+    r.clothes && CLOTHES.find((x) => x.v === r.clothes)?.l.replace(/ \(.*\)| \/.*$/, ''),
+    r.pieces?.length && piecesFor([r.clothes]).filter((p) => r.pieces!.includes(p.v)).map((p) => p.l).join(', '),
     r.position && POSITIONS.find((x) => x.v === r.position)?.l
   ]
     .filter(Boolean)
@@ -85,7 +88,7 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
     loadMyPoses().then(setList);
   }, []);
 
-  const shown = onlyUntagged ? list.filter((r) => !r.sex && !r.age && !r.clothes && !r.position) : list;
+  const shown = onlyUntagged ? list.filter((r) => !r.sex && !r.age && !r.clothes && !r.pieces?.length && !r.position) : list;
   const selected = list.filter((r) => sel.includes(r.id));
   // Valeur commune aux photos sélectionnées (sinon rien d'allumé).
   const common = <K extends keyof PoseTags>(k: K) => {
@@ -93,6 +96,21 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
     return vals.size === 1 ? ([...vals][0] as PoseTags[K]) : undefined;
   };
   const cur: PoseTags = { sex: common('sex'), age: common('age'), clothes: common('clothes'), position: common('position') };
+  // Pièces : allumées si toutes les photos sélectionnées les ont.
+  const curPieces = selected.length ? (selected[0].pieces || []).filter((p) => selected.every((r) => r.pieces?.includes(p))) : [];
+  const setPieces = async (v: string[]) => {
+    const added = v.filter((p) => !curPieces.includes(p));
+    const removed = curPieces.filter((p) => !v.includes(p));
+    setSaving(true);
+    const next = list.map((r) => {
+      if (!sel.includes(r.id)) return r;
+      const pieces = [...new Set([...(r.pieces || []).filter((p) => !removed.includes(p)), ...added])];
+      return { ...cleanTags({ ...r, pieces }), id: r.id, image: r.image } as PoseRecord;
+    });
+    setList(next);
+    await saveMyPoses(next);
+    setSaving(false);
+  };
 
   const apply = async (patch: PoseTags) => {
     if (!sel.length) return;
@@ -101,7 +119,7 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
       if (!sel.includes(r.id)) return r;
       const t = { ...r, ...patch };
       for (const k of Object.keys(patch) as (keyof PoseTags)[]) if (patch[k] === undefined) delete t[k];
-      return { ...t, ...cleanTags(t) } as PoseRecord;
+      return { ...cleanTags(t), id: r.id, image: r.image } as PoseRecord;
     });
     setList(next);
     await saveMyPoses(next);
@@ -118,7 +136,7 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
 
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const anyMinor = selected.some((r) => isMinor(r.age));
-  const anyAdultOnly = selected.some((r) => isAdultOnly(r.clothes));
+  const anyAdultOnly = selected.some((r) => isAdultOnly(r.clothes) || (r.pieces || []).some(isAdultOnlyPiece));
 
   return (
     <div className="card pose-lib">
@@ -154,12 +172,21 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
             disabled={(a) => anyAdultOnly && isMinor(a)}
           />
           <ChipGroup
-            label="Tenue"
+            label="Niveau de tenue"
             options={CLOTHES}
             value={cur.clothes ? [cur.clothes] : []}
             onChange={(v) => apply({ clothes: one(v) })}
             disabled={(c) => anyMinor && isAdultOnly(c)}
           />
+          {cur.clothes && piecesFor([cur.clothes]).length > 0 && (
+            <ChipGroup
+              label="Vêtements (plusieurs possibles)"
+              options={piecesFor([cur.clothes])}
+              value={curPieces}
+              onChange={setPieces}
+              disabled={(p) => anyMinor && isAdultOnlyPiece(p)}
+            />
+          )}
           <ChipGroup label="Position" options={POSITIONS} value={cur.position ? [cur.position] : []} onChange={(v) => apply({ position: one(v) })} />
           <div className="row between">
             <span className="tiny">{saving ? 'Enregistrement…' : `${sel.length} photo${sel.length > 1 ? 's' : ''} sélectionnée${sel.length > 1 ? 's' : ''}`}</span>

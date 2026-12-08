@@ -22,13 +22,16 @@ const MY_KEY = 'pose-photos';
 
 export type Sex = 'femme' | 'homme';
 export type Age = 'enfant' | 'ado' | '18-29' | '30-49' | '50-69' | '70+';
-export type Clothes = 'nu' | 'sport' | 'casual' | 'chic' | 'sexy';
+/** Niveau de tenue (du plus dénudé au plus habillé). */
+export type Clothes = 'nu' | 'lingerie' | 'seconde-peau' | 'courte' | 'casual' | 'chic';
 export type Position = 'debout' | 'assis' | 'allonge' | 'dos' | 'drole' | 'divers';
 
 export interface PoseTags {
   sex?: Sex;
   age?: Age;
   clothes?: Clothes;
+  /** Pièces de vêtement visibles, parmi celles du niveau de tenue. */
+  pieces?: string[];
   position?: Position;
 }
 export interface PoseRecord extends PoseTags {
@@ -50,11 +53,45 @@ export const AGES: { v: Age; l: string }[] = [
 ];
 export const CLOTHES: { v: Clothes; l: string }[] = [
   { v: 'nu', l: 'Nu' },
-  { v: 'sport', l: 'Sport' },
+  { v: 'lingerie', l: 'Lingerie / sous-vêtements' },
+  { v: 'seconde-peau', l: 'Seconde peau (moulant)' },
+  { v: 'courte', l: 'Tenue courte' },
   { v: 'casual', l: 'Casual' },
-  { v: 'chic', l: 'Chic' },
-  { v: 'sexy', l: 'Sexy' }
+  { v: 'chic', l: 'Chic' }
 ];
+
+const P = (l: string) => ({ v: l.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '-'), l });
+/** Pièces proposées pour chaque niveau de tenue (une même pièce peut apparaître dans plusieurs niveaux). */
+export const LEVEL_PIECES: Record<Clothes, { v: string; l: string }[]> = {
+  nu: [],
+  lingerie: [
+    'String', 'Culotte', 'Shorty', 'Tanga', 'Soutien-gorge', 'Bralette', 'Body', 'Bustier', 'Corset', 'Nuisette',
+    'Déshabillé', 'Porte-jarretelles', 'Bas', 'Collants', 'Boxer', 'Slip', 'Peignoir'
+  ].map(P),
+  'seconde-peau': [
+    'Legging', 'Cycliste', 'Brassière', 'Body', 'Justaucorps', 'Combinaison', 'Top moulant', 'T-shirt moulant',
+    'Maillot de bain', 'Collants'
+  ].map(P),
+  courte: ['Short', 'Mini-jupe', 'Robe courte', 'Crop top', 'Débardeur', 'T-shirt', 'Maillot de bain', 'Chemise nouée'].map(P),
+  casual: [
+    'Jean', 'Pantalon', 'Jogging', 'Short', 'Jupe', 'Robe', 'T-shirt', 'Débardeur', 'Chemise', 'Pull', 'Sweat',
+    'Gilet', 'Veste', 'Manteau', 'Baskets'
+  ].map(P),
+  chic: [
+    'Costume', 'Tailleur', 'Blazer', 'Pantalon de tailleur', 'Chemise', 'Chemisier', 'Cravate', 'Jupe crayon',
+    'Robe de soirée', 'Robe cocktail', 'Manteau', 'Talons', 'Escarpins'
+  ].map(P)
+};
+/** Pièces proposées pour une liste de niveaux (sans doublons). */
+export function piecesFor(levels: (Clothes | undefined)[]) {
+  const out: { v: string; l: string }[] = [];
+  for (const lv of levels) if (lv) for (const p of LEVEL_PIECES[lv]) if (!out.some((o) => o.v === p.v)) out.push(p);
+  return out;
+}
+/** Ancien classement → nouveau. */
+const OLD_CLOTHES: Record<string, Clothes> = { sport: 'seconde-peau', sexy: 'lingerie' };
+const fixClothes = (c?: string): Clothes | undefined =>
+  !c ? undefined : OLD_CLOTHES[c] || (CLOTHES.some((x) => x.v === c) ? (c as Clothes) : undefined);
 export const POSITIONS: { v: Position; l: string }[] = [
   { v: 'debout', l: 'Debout' },
   { v: 'assis', l: 'Assis' },
@@ -64,16 +101,24 @@ export const POSITIONS: { v: Position; l: string }[] = [
   { v: 'divers', l: 'Divers' }
 ];
 
-/** Mineurs : jamais associés aux tenues « nu » ou « sexy », ni au classement ni au filtrage. */
+/** Mineurs : jamais associés aux tenues « nu » ou « lingerie » (ni à leurs pièces), ni au classement ni au filtrage. */
 export const MINOR_AGES: Age[] = ['enfant', 'ado'];
-export const ADULT_ONLY_CLOTHES: Clothes[] = ['nu', 'sexy'];
+export const ADULT_ONLY_CLOTHES: Clothes[] = ['nu', 'lingerie'];
+const ADULT_ONLY_PIECES = new Set(LEVEL_PIECES.lingerie.map((p) => p.v));
+export const isAdultOnlyPiece = (p: string) => ADULT_ONLY_PIECES.has(p);
 export const isMinor = (a?: Age) => !!a && MINOR_AGES.includes(a);
 export const isAdultOnly = (c?: Clothes) => !!c && ADULT_ONLY_CLOTHES.includes(c);
 
 /** Applique des étiquettes en respectant la règle ci-dessus. */
 export function cleanTags(t: PoseTags): PoseTags {
   const o = { ...t };
+  o.clothes = fixClothes(o.clothes);
   if (isMinor(o.age) && isAdultOnly(o.clothes)) delete o.clothes;
+  // Pièces : seulement celles du niveau de tenue, jamais de lingerie pour un mineur.
+  const allowed = new Set(piecesFor([o.clothes]).map((p) => p.v));
+  o.pieces = (o.pieces || []).filter((p) => allowed.has(p) && !(isMinor(o.age) && isAdultOnlyPiece(p)));
+  if (!o.clothes) delete o.clothes;
+  if (!o.pieces.length) delete o.pieces;
   return o;
 }
 
@@ -114,14 +159,19 @@ export interface PoseFilter {
   sex: Sex[];
   age: Age[];
   clothes: Clothes[];
+  pieces: string[];
   position: Position[];
 }
-export const emptyFilter = (): PoseFilter => ({ sex: [], age: [], clothes: [], position: [] });
+export const emptyFilter = (): PoseFilter => ({ sex: [], age: [], clothes: [], pieces: [], position: [] });
 
 const FILTER_KEY = 'dm-croquis-filtre';
 export function loadFilter(): PoseFilter {
   try {
-    return { ...emptyFilter(), ...JSON.parse(localStorage.getItem(FILTER_KEY) || '{}') };
+    const f: PoseFilter = { ...emptyFilter(), ...JSON.parse(localStorage.getItem(FILTER_KEY) || '{}') };
+    f.clothes = [...new Set(f.clothes.map((c) => fixClothes(c)).filter((c): c is Clothes => !!c))];
+    const ok = new Set(piecesFor(f.clothes).map((p) => p.v));
+    f.pieces = f.pieces.filter((p) => ok.has(p));
+    return f;
   } catch {
     return emptyFilter();
   }
@@ -139,8 +189,9 @@ export function matches(r: PoseTags, f: PoseFilter) {
   if (f.sex.length && !(r.sex && f.sex.includes(r.sex))) return false;
   if (f.age.length && !(r.age && f.age.includes(r.age))) return false;
   if (f.clothes.length && !(r.clothes && f.clothes.includes(r.clothes))) return false;
+  if (f.pieces.length && !(r.pieces || []).some((p) => f.pieces.includes(p))) return false;
   if (f.position.length && !(r.position && f.position.includes(r.position))) return false;
-  if (f.clothes.some(isAdultOnly) && isMinor(r.age)) return false;
+  if ((f.clothes.some(isAdultOnly) || f.pieces.some(isAdultOnlyPiece)) && isMinor(r.age)) return false;
   return true;
 }
 
