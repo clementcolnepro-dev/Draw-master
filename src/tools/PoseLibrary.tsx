@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   AGES,
   BODIES,
+  FRAMES,
   CLOTHES,
   POSITIONS,
   SEX,
@@ -56,6 +57,7 @@ export function ChipGroup<T extends string>({
 const one = <T,>(v: T[]): T | undefined => v[v.length - 1];
 const short = (r: PoseTags) =>
   [
+    r.frame === 'visage' && 'Visage',
     r.sex && SEX.find((x) => x.v === r.sex)?.l[0],
     r.age && (r.age === 'enfant' ? 'Enf.' : r.age === 'ado' ? 'Ado' : r.age),
     r.body && BODIES.find((x) => x.v === r.body)?.l,
@@ -90,14 +92,14 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
     loadMyPoses().then(setList);
   }, []);
 
-  const shown = onlyUntagged ? list.filter((r) => !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.position) : list;
+  const shown = onlyUntagged ? list.filter((r) => !r.frame && !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.position) : list;
   const selected = list.filter((r) => sel.includes(r.id));
   // Valeur commune aux photos sélectionnées (sinon rien d'allumé).
   const common = <K extends keyof PoseTags>(k: K) => {
     const vals = new Set(selected.map((r) => r[k]));
     return vals.size === 1 ? ([...vals][0] as PoseTags[K]) : undefined;
   };
-  const cur: PoseTags = { sex: common('sex'), age: common('age'), body: common('body'), clothes: common('clothes'), position: common('position') };
+  const cur: PoseTags = { frame: common('frame'), sex: common('sex'), age: common('age'), body: common('body'), clothes: common('clothes'), position: common('position') };
   // Pièces : allumées si toutes les photos sélectionnées les ont.
   const curPieces = selected.length ? (selected[0].pieces || []).filter((p) => selected.every((r) => r.pieces?.includes(p))) : [];
   const setPieces = async (v: string[]) => {
@@ -165,6 +167,7 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
 
       {sel.length > 0 && (
         <div className="pl-editor">
+          <ChipGroup label="Cadrage" options={FRAMES} value={cur.frame ? [cur.frame] : []} onChange={(v) => apply({ frame: one(v) })} />
           <ChipGroup label="Sexe" options={SEX} value={cur.sex ? [cur.sex] : []} onChange={(v) => apply({ sex: one(v) })} />
           <ChipGroup
             label="Âge"

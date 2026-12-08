@@ -3,6 +3,7 @@ import { useProgress } from '../lib/progress';
 import {
   AGES,
   BODIES,
+  FRAMES,
   CLOTHES,
   POSITIONS,
   SEX,
@@ -95,7 +96,7 @@ export default function Timer() {
       setMyCount(l.length);
     });
   const matching = all.filter((r) => matches(r, filter)).length;
-  const filtered = filter.sex.length + filter.age.length + filter.body.length + filter.clothes.length + filter.pieces.length + filter.position.length > 0;
+  const filtered = filter.frame.length + filter.sex.length + filter.age.length + filter.body.length + filter.clothes.length + filter.pieces.length + filter.position.length > 0;
   const [adding, setAdding] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -348,6 +349,7 @@ export default function Timer() {
                 )}
               </div>
               <p className="tiny">Facultatif : sans choix, toutes les photos sont utilisées. Plusieurs choix possibles par critère.</p>
+              <ChipGroup label="Cadrage" options={FRAMES} value={filter.frame} onChange={(frame) => setFilter({ ...filter, frame })} />
               <ChipGroup label="Sexe" options={SEX} value={filter.sex} onChange={(sex) => setFilter({ ...filter, sex })} />
               <ChipGroup
                 label="Âge"
@@ -379,7 +381,7 @@ export default function Timer() {
               <ChipGroup label="Position" options={POSITIONS} value={filter.position} onChange={(position) => setFilter({ ...filter, position })} />
               <p className={matching ? 'tiny' : 'tiny error'}>
                 {matching} photo{matching > 1 ? 's' : ''} sur {myCount} correspond{matching > 1 ? 'ent' : ''}
-                {filtered && all.some((r) => !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.position) ? ' (les photos non classées sont exclues quand un filtre est actif)' : ''}
+                {filtered && all.some((r) => !r.frame && !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.position) ? ' (les photos non classées sont exclues quand un filtre est actif)' : ''}
               </p>
             </div>
           )}
