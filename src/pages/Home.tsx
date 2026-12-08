@@ -19,9 +19,9 @@ export default function Home() {
 
   return (
     <div className="page">
+      <img className="home-logo" src={`${import.meta.env.BASE_URL}logo.png`} alt="Draw Master — École de dessin réaliste" />
       <header className="hero">
         <div>
-          <div className="kicker">Draw Master · École de dessin réaliste</div>
           <h1>{greeting()} !</h1>
           <p className="muted">
             {s.done === 0
