@@ -66,7 +66,12 @@ const planches: Record<string, (string | [string, string])[]> = {
     ['Jambes et pieds', 'Cuisses et mollets en cylindres, sphères aux genoux et aux chevilles ; le pied le plus proche est plus long, l’autre plus raccourci.'],
     ['Bras et mains', 'Coude au niveau de la taille, poignet au niveau du pubis ; le bras du fond est presque caché par le corps.'],
     ['Contour sur la construction', 'Fais passer le contour définitif autour des volumes : épaule, poitrine, creux de la taille, hanche, genoux.'],
-    ['Contour propre', 'Efface la construction : il ne reste que la silhouette.']
+    ['Contour propre', 'Efface la construction : il ne reste que la silhouette.'],
+    ['Limite ombre/lumière', 'Lumière en haut à gauche : un trait léger sépare la face éclairée du côté dans l’ombre, sur chaque forme.'],
+    ['Masse d’ombre', 'Une seule valeur claire, en hachures parallèles, sur tout le côté droit de chaque forme.'],
+    ['Ombres propres et portées', 'Fonce la bande juste après la limite ; ombres portées nettes sous la mâchoire, sous la poitrine, entre les jambes.'],
+    ['Modelé et repères', 'Fonds les hachures pour arrondir chaque volume, puis place en douceur clavicules, nombril, rotules et chevilles.'],
+    ['Visage, cheveux et rendu final', 'Visage de trois quarts structuré, chignon bas qui suit le crâne, contraste final côté ombre.']
   ]
 };
 
