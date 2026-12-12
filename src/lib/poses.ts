@@ -29,7 +29,11 @@ export type Body = 'skinny' | 'fit' | 'normal' | 'chubby' | 'big';
 export type Position = 'debout' | 'assis' | 'allonge' | 'accroupi' | 'genoux' | 'quatre-pattes' | 'tete-en-bas' | 'penche' | 'cambre' | 'etire' | 'mouvement' | 'profil' | 'dos' | 'drole' | 'divers';
 
 export type Rating = 'tout-public' | 'plus18';
+/** Photo de modèle ou dessin à recopier (sans étiquette = photo). */
+export type Kind = 'photo' | 'dessin';
 export interface PoseTags {
+  /** 'dessin' pour un dessin à recopier ; absent pour une photo. */
+  kind?: Kind;
   /** Photo osée, réservée aux adultes (jamais avec un âge Enfant ou Ado). */
   plus18?: boolean;
   frame?: Frame;
@@ -45,6 +49,12 @@ export interface PoseRecord extends PoseTags {
   id: string;
   image: Blob;
 }
+
+export const KINDS: { v: Kind; l: string }[] = [
+  { v: 'photo', l: 'Photo' },
+  { v: 'dessin', l: 'Dessin à recopier' }
+];
+export const kindOf = (r: PoseTags): Kind => (r.kind === 'dessin' ? 'dessin' : 'photo');
 
 export const SEX: { v: Sex; l: string }[] = [
   { v: 'femme', l: 'Femme' },
@@ -143,6 +153,7 @@ export const isAdultOnly = (c?: Clothes) => !!c && ADULT_ONLY_CLOTHES.includes(c
 /** Applique des étiquettes en respectant la règle ci-dessus. */
 export function cleanTags(t: PoseTags): PoseTags {
   const o = { ...t };
+  if (o.kind !== 'dessin') delete o.kind;
   o.clothes = fixClothes(o.clothes);
   if (isMinor(o.age) && isAdultOnly(o.clothes)) delete o.clothes;
   if (!o.plus18 || isMinor(o.age)) delete o.plus18;
@@ -188,6 +199,7 @@ export async function addMyPoses(images: Blob[], tags: PoseTags = {}): Promise<P
 // --- Filtres de séance (aucun critère obligatoire : une liste vide = tous) ---
 
 export interface PoseFilter {
+  kind: Kind[];
   frame: Frame[];
   rating: Rating[];
   sex: Sex[];
@@ -197,7 +209,7 @@ export interface PoseFilter {
   pieces: string[];
   position: Position[];
 }
-export const emptyFilter = (): PoseFilter => ({ frame: [], rating: [], sex: [], age: [], body: [], clothes: [], pieces: [], position: [] });
+export const emptyFilter = (): PoseFilter => ({ kind: [], frame: [], rating: [], sex: [], age: [], body: [], clothes: [], pieces: [], position: [] });
 
 const FILTER_KEY = 'dm-croquis-filtre';
 export function loadFilter(): PoseFilter {
@@ -222,6 +234,7 @@ export function saveFilter(f: PoseFilter) {
 export function matches(r: PoseTags, f: PoseFilter) {
   if (isMinor(r.age) && isAdultOnly(r.clothes)) return false;
   if (r.plus18 && isMinor(r.age)) return false;
+  if (f.kind.length && !f.kind.includes(kindOf(r))) return false;
   if (f.rating.length && !f.rating.includes(r.plus18 ? 'plus18' : 'tout-public')) return false;
   if (f.rating.includes('plus18') && isMinor(r.age)) return false;
   if (f.frame.length && !(r.frame && f.frame.includes(r.frame))) return false;

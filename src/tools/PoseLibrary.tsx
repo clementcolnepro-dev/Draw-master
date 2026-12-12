@@ -3,6 +3,7 @@ import {
   AGES,
   BODIES,
   FRAMES,
+  KINDS,
   CLOTHES,
   POSITIONS,
   SEX,
@@ -57,6 +58,7 @@ export function ChipGroup<T extends string>({
 const one = <T,>(v: T[]): T | undefined => v[v.length - 1];
 const short = (r: PoseTags) =>
   [
+    r.kind === 'dessin' && 'Dessin',
     r.plus18 && '+18',
     r.frame === 'visage' && 'Visage',
     r.sex && SEX.find((x) => x.v === r.sex)?.l[0],
@@ -94,7 +96,7 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
     loadMyPoses().then(setList);
   }, []);
 
-  const shown = onlyUntagged ? list.filter((r) => !r.frame && !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.position) : list;
+  const shown = onlyUntagged ? list.filter((r) => !r.kind && !r.frame && !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.position) : list;
   const selected = list.filter((r) => sel.includes(r.id));
   // Valeur commune aux photos sélectionnées (sinon rien d'allumé).
   const common = <K extends keyof PoseTags>(k: K) => {
@@ -141,6 +143,7 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
   };
 
   const toggle = (id: string) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const kindValue = !selected.length ? [] : selected.every((r) => r.kind === 'dessin') ? ['dessin' as const] : selected.every((r) => r.kind !== 'dessin') ? ['photo' as const] : [];
   const anyMinor = selected.some((r) => isMinor(r.age));
   const allPlus18 = selected.length > 0 && selected.every((r) => r.plus18);
   const anyAdultOnly = selected.some((r) => r.plus18 || isAdultOnly(r.clothes) || (r.pieces || []).some(isAdultOnlyPiece));
@@ -183,6 +186,7 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
           </div>
           {open && (
             <div className="pl-editor">
+              <ChipGroup label="Type" options={KINDS} value={kindValue} onChange={(v) => apply({ kind: one(v) === 'dessin' ? 'dessin' : undefined })} />
               <ChipGroup
                 label="Contenu"
                 options={[{ v: 'plus18', l: '+18 (osé)' }]}

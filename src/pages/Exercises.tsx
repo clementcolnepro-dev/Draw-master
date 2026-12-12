@@ -23,6 +23,15 @@ export default function Exercises() {
         <span>›</span>
       </Link>
 
+      <Link to="/exercices/photos" className="card timer-cta">
+        <span className="big" aria-hidden="true">🖼</span>
+        <span className="grow">
+          <b>Mes photos et dessins</b>
+          <span className="tiny">Toutes tes références, à ouvrir en grand pour les recopier</span>
+        </span>
+        <span>›</span>
+      </Link>
+
       <Section title="Exercices des fiches théorie">
         {modules.map((m) => (
           <details key={m.id} className="card fold">

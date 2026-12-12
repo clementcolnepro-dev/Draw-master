@@ -4,6 +4,7 @@ import {
   AGES,
   BODIES,
   FRAMES,
+  KINDS,
   RATINGS,
   CLOTHES,
   POSITIONS,
@@ -97,7 +98,7 @@ export default function Timer() {
       setMyCount(l.length);
     });
   const matching = all.filter((r) => matches(r, filter)).length;
-  const filtered = filter.frame.length + filter.rating.length + filter.sex.length + filter.age.length + filter.body.length + filter.clothes.length + filter.pieces.length + filter.position.length > 0;
+  const filtered = filter.kind.length + filter.frame.length + filter.rating.length + filter.sex.length + filter.age.length + filter.body.length + filter.clothes.length + filter.pieces.length + filter.position.length > 0;
   const [adding, setAdding] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -404,6 +405,7 @@ export default function Timer() {
                 )}
               </div>
               <p className="tiny">Facultatif : sans choix, toutes les photos sont utilisées. Plusieurs choix possibles par critère.</p>
+              <ChipGroup label="Type" options={KINDS} value={filter.kind} onChange={(kind) => setFilter({ ...filter, kind })} />
               <ChipGroup
                 label="Contenu"
                 options={RATINGS}

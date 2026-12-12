@@ -74,12 +74,15 @@ export function StepLightbox({
   onStep,
   onClose,
   caption,
+  photo,
 }: {
   images: string[];
   step: number;
   onStep: (i: number) => void;
   onClose: () => void;
   caption?: { title?: string; tip?: string };
+  /** Photos : fond sombre, image entière sans recadrage automatique. */
+  photo?: boolean;
 }) {
   const n = images.length;
   const [v, setV] = useState<View>(RESET);
@@ -100,7 +103,7 @@ export function StepLightbox({
     const el = img.current;
     const st = stage.current;
     if (!el || !st || !el.naturalWidth) return;
-    const box = drawnBox(el);
+    const box = photo ? null : drawnBox(el);
     const { width: w, height: h } = st.getBoundingClientRect();
     let view = RESET;
     if (box) {
@@ -257,7 +260,7 @@ export function StepLightbox({
   };
 
   return (
-    <div className={hud ? 'lb' : 'lb hud-off'} role="dialog" aria-modal="true" aria-label="Planche en plein écran">
+    <div className={`lb${photo ? ' lb-photo' : ''}${hud ? '' : ' hud-off'}`} role="dialog" aria-modal="true" aria-label="Planche en plein écran">
       <div
         ref={stage}
         className="lb-stage"
