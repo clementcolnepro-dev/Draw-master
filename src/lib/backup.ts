@@ -11,7 +11,7 @@ import { toRecords } from './poses';
  */
 
 const MANIFEST = 'draw-master.json';
-const LS_KEYS = ['dm-livre', 'dm-viewer-prefs', 'dm-croquis-filtre'];
+const LS_KEYS = ['dm-livre', 'dm-viewer-prefs', 'dm-croquis-filtre', 'dm-calque-prefs'];
 const POSE_KEY = 'pose-photos';
 
 interface Manifest {

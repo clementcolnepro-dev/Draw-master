@@ -12,6 +12,7 @@ import ModulePage from './pages/ModulePage';
 import LessonPage from './pages/LessonPage';
 import Exercises from './pages/Exercises';
 import MyPhotos from './pages/MyPhotos';
+import Trace from './pages/Trace';
 import Tools from './pages/Tools';
 import Book from './pages/Book';
 import Backup from './pages/Backup';
@@ -59,6 +60,7 @@ function Shell() {
             <Route path="/livre" element={<Book />} />
             <Route path="/exercices" element={<Exercises />} />
             <Route path="/exercices/photos" element={<MyPhotos />} />
+            <Route path="/exercices/calque" element={<Trace />} />
             <Route path="/outils" element={<Tools />} />
             <Route path="/sauvegarde" element={<Backup />} />
             <Route path="/outils/:toolId" element={<ToolPage />} />

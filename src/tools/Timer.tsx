@@ -1,21 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { useProgress } from '../lib/progress';
 import {
-  AGES,
-  BODIES,
-  FRAMES,
-  KINDS,
-  RATINGS,
-  CLOTHES,
-  POSITIONS,
-  SEX,
   addMyPoses,
-  emptyFilter,
   fetchPoses,
-  isAdultOnly,
-  isAdultOnlyPiece,
-  piecesFor,
-  isMinor,
   loadFilter,
   loadMyPoses,
   matches,
@@ -26,7 +13,8 @@ import {
   type PosePhoto,
   type PoseRecord
 } from '../lib/poses';
-import PoseLibrary, { ChipGroup } from './PoseLibrary';
+import PoseLibrary from './PoseLibrary';
+import PoseFilterCard from './PoseFilterCard';
 
 const presets = [30, 60, 120, 300, 600];
 const label = (s: number) => (s < 60 ? `${s} s` : `${s / 60} min`);
@@ -98,7 +86,6 @@ export default function Timer() {
       setMyCount(l.length);
     });
   const matching = all.filter((r) => matches(r, filter)).length;
-  const filtered = filter.kind.length + filter.frame.length + filter.rating.length + filter.sex.length + filter.age.length + filter.body.length + filter.clothes.length + filter.pieces.length + filter.position.length > 0;
   const [adding, setAdding] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -395,59 +382,7 @@ export default function Timer() {
             />
           )}
           {myCount > 0 && !library && (
-            <div className="card pose-filter">
-              <div className="row between">
-                <b>Type de modèle</b>
-                {filtered && (
-                  <button className="chip" onClick={() => setFilter(emptyFilter())}>
-                    Réinitialiser
-                  </button>
-                )}
-              </div>
-              <p className="tiny">Facultatif : sans choix, toutes les photos sont utilisées. Plusieurs choix possibles par critère.</p>
-              <ChipGroup label="Type" options={KINDS} value={filter.kind} onChange={(kind) => setFilter({ ...filter, kind })} />
-              <ChipGroup
-                label="Contenu"
-                options={RATINGS}
-                value={filter.rating}
-                onChange={(rating) => setFilter({ ...filter, rating })}
-                disabled={(v) => v === 'plus18' && filter.age.some(isMinor)}
-              />
-              <ChipGroup label="Cadrage" options={FRAMES} value={filter.frame} onChange={(frame) => setFilter({ ...filter, frame })} />
-              <ChipGroup label="Sexe" options={SEX} value={filter.sex} onChange={(sex) => setFilter({ ...filter, sex })} />
-              <ChipGroup
-                label="Âge"
-                options={AGES}
-                value={filter.age}
-                onChange={(age) => setFilter({ ...filter, age })}
-                disabled={(a) => isMinor(a) && (filter.rating.includes('plus18') || filter.clothes.some(isAdultOnly) || filter.pieces.some(isAdultOnlyPiece))}
-              />
-              <ChipGroup label="Corpulence" options={BODIES} value={filter.body} onChange={(body) => setFilter({ ...filter, body })} />
-              <ChipGroup
-                label="Niveau de tenue"
-                options={CLOTHES}
-                value={filter.clothes}
-                onChange={(clothes) => {
-                  const ok = new Set(piecesFor(clothes).map((p) => p.v));
-                  setFilter({ ...filter, clothes, pieces: filter.pieces.filter((p) => ok.has(p)) });
-                }}
-                disabled={(c) => isAdultOnly(c) && filter.age.some(isMinor)}
-              />
-              {piecesFor(filter.clothes).length > 0 && (
-                <ChipGroup
-                  label="Vêtements"
-                  options={piecesFor(filter.clothes)}
-                  value={filter.pieces}
-                  onChange={(pieces) => setFilter({ ...filter, pieces })}
-                  disabled={(p) => isAdultOnlyPiece(p) && filter.age.some(isMinor)}
-                />
-              )}
-              <ChipGroup label="Position" options={POSITIONS} value={filter.position} onChange={(position) => setFilter({ ...filter, position })} />
-              <p className={matching ? 'tiny' : 'tiny error'}>
-                {matching} photo{matching > 1 ? 's' : ''} sur {myCount} correspond{matching > 1 ? 'ent' : ''}
-                {filtered && all.some((r) => !r.frame && !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.position) ? ' (les photos non classées sont exclues quand un filtre est actif)' : ''}
-              </p>
-            </div>
+            <PoseFilterCard all={all} filter={filter} setFilter={setFilter} />
           )}
         </div>
         <p className="small muted">Pour chaque pose : ligne d’action d’abord, puis grandes masses. Pas de détails !</p>

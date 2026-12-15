@@ -23,6 +23,15 @@ export default function Exercises() {
         <span>›</span>
       </Link>
 
+      <Link to="/exercices/calque" className="card timer-cta">
+        <span className="big" aria-hidden="true">✎</span>
+        <span className="grow">
+          <b>Dessiner sur les modèles</b>
+          <span className="tiny">Trace les formes de construction et le sens des muscles sur tes photos, en continu ou chronométré</span>
+        </span>
+        <span>›</span>
+      </Link>
+
       <Link to="/exercices/photos" className="card timer-cta">
         <span className="big" aria-hidden="true">🖼</span>
         <span className="grow">
