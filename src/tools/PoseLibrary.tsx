@@ -14,6 +14,7 @@ import {
   loadMyPoses,
   piecesFor,
   saveMyPoses,
+  type Position,
   type PoseRecord,
   type PoseTags
 } from '../lib/poses';
@@ -58,11 +59,11 @@ export function ChipGroup<T extends string>({
 const one = <T,>(v: T[]): T | undefined => v[v.length - 1];
 
 /** Aucune étiquette. */
-const isUntagged = (r: PoseTags) => !r.kind && !r.frame && !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.position;
+const isUntagged = (r: PoseTags) => !r.kind && !r.frame && !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.positions?.length;
 /** Il manque au moins une étiquette utile (pour un dessin : cadrage, sexe, position). */
 export const isIncomplete = (r: PoseTags) =>
-  r.kind === 'dessin' ? !r.frame || !r.sex || !r.position : !r.frame || !r.sex || !r.age || !r.body || !r.clothes || !r.position;
-const TAG_KEYS: (keyof PoseTags)[] = ['kind', 'plus18', 'frame', 'sex', 'age', 'body', 'clothes', 'pieces', 'position'];
+  r.kind === 'dessin' ? !r.frame || !r.sex || !r.positions?.length : !r.frame || !r.sex || !r.age || !r.body || !r.clothes || !r.positions?.length;
+const TAG_KEYS: (keyof PoseTags)[] = ['kind', 'plus18', 'frame', 'sex', 'age', 'body', 'clothes', 'pieces', 'positions'];
 const tagsOf = (r: PoseTags): PoseTags => Object.fromEntries(TAG_KEYS.filter((k) => r[k] !== undefined).map((k) => [k, r[k]])) as PoseTags;
 type View = 'all' | 'untagged' | 'incomplete';
 const short = (r: PoseTags) =>
@@ -75,7 +76,7 @@ const short = (r: PoseTags) =>
     r.body && BODIES.find((x) => x.v === r.body)?.l,
     r.clothes && CLOTHES.find((x) => x.v === r.clothes)?.l.replace(/ \(.*\)| \/.*$/, ''),
     r.pieces?.length && piecesFor([r.clothes]).filter((p) => r.pieces!.includes(p.v)).map((p) => p.l).join(', '),
-    r.position && POSITIONS.find((x) => x.v === r.position)?.l
+    r.positions?.length && POSITIONS.filter((x) => r.positions!.includes(x.v)).map((x) => x.l).join(', ')
   ]
     .filter(Boolean)
     .join(' · ');
@@ -114,17 +115,23 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
     const vals = new Set(selected.map((r) => r[k]));
     return vals.size === 1 ? ([...vals][0] as PoseTags[K]) : undefined;
   };
-  const cur: PoseTags = { frame: common('frame'), sex: common('sex'), age: common('age'), body: common('body'), clothes: common('clothes'), position: common('position') };
+  const cur: PoseTags = { frame: common('frame'), sex: common('sex'), age: common('age'), body: common('body'), clothes: common('clothes') };
   // Pièces : allumées si toutes les photos sélectionnées les ont.
-  const curPieces = selected.length ? (selected[0].pieces || []).filter((p) => selected.every((r) => r.pieces?.includes(p))) : [];
-  const setPieces = async (v: string[]) => {
-    const added = v.filter((p) => !curPieces.includes(p));
-    const removed = curPieces.filter((p) => !v.includes(p));
+  // Listes (vêtements, positions) : allumées si toutes les photos sélectionnées les ont.
+  const commonList = (k: 'pieces' | 'positions'): string[] =>
+    selected.length ? ((selected[0][k] || []) as string[]).filter((p) => selected.every((r) => (r[k] as string[] | undefined)?.includes(p))) : [];
+  const curPieces = commonList('pieces');
+  const curPositions = commonList('positions') as Position[];
+  const setPieces = (v: string[]) => setMulti('pieces', curPieces, v);
+  const setPositions = (v: Position[]) => setMulti('positions', curPositions, v);
+  const setMulti = async (k: 'pieces' | 'positions', cur: string[], v: string[]) => {
+    const added = v.filter((p) => !cur.includes(p));
+    const removed = cur.filter((p) => !v.includes(p));
     setSaving(true);
     const next = list.map((r) => {
       if (!sel.includes(r.id)) return r;
-      const pieces = [...new Set([...(r.pieces || []).filter((p) => !removed.includes(p)), ...added])];
-      return { ...cleanTags({ ...r, pieces }), id: r.id, image: r.image } as PoseRecord;
+      const vals = [...new Set([...((r[k] || []) as string[]).filter((p) => !removed.includes(p)), ...added])];
+      return { ...cleanTags({ ...r, [k]: vals }), id: r.id, image: r.image } as PoseRecord;
     });
     setList(next);
     await saveMyPoses(next);
@@ -257,7 +264,7 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
                   disabled={(p) => anyMinor && isAdultOnlyPiece(p)}
                 />
               )}
-              <ChipGroup label="Position" options={POSITIONS} value={cur.position ? [cur.position] : []} onChange={(v) => apply({ position: one(v) })} />
+              <ChipGroup label="Position (plusieurs possibles)" options={POSITIONS} value={curPositions} onChange={setPositions} />
             </div>
           )}
         </div>
@@ -331,7 +338,7 @@ function QuickTagger({
         {pieces.length > 0 && (
           <ChipGroup label="Vêtements" options={pieces} value={r.pieces || []} onChange={(v) => set({ pieces: v })} disabled={(p) => minor && isAdultOnlyPiece(p)} />
         )}
-        <ChipGroup label="Position" options={POSITIONS} value={r.position ? [r.position] : []} onChange={(v) => set({ position: one(v) })} />
+        <ChipGroup label="Position (plusieurs possibles)" options={POSITIONS} value={r.positions || []} onChange={(v) => set({ positions: v })} />
         <ChipGroup
           label="Contenu"
           options={[{ v: 'plus18', l: '+18 (osé)' }]}

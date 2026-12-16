@@ -74,7 +74,7 @@ export default function PoseFilterCard({ all, filter, setFilter }: { all: PoseRe
       <ChipGroup label="Position" options={POSITIONS} value={filter.position} onChange={(position) => setFilter({ ...filter, position })} />
       <p className={matching ? 'tiny' : 'tiny error'}>
         {matching} photo{matching > 1 ? 's' : ''} sur {myCount} correspond{matching > 1 ? 'ent' : ''}
-        {filtered && all.some((r) => !r.frame && !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.position) ? ' (les photos non classées sont exclues quand un filtre est actif)' : ''}
+        {filtered && all.some((r) => !r.frame && !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.positions?.length) ? ' (les photos non classées sont exclues quand un filtre est actif)' : ''}
       </p>
     </div>
   );

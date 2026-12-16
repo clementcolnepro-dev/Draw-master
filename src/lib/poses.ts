@@ -43,6 +43,9 @@ export interface PoseTags {
   clothes?: Clothes;
   /** Pièces de vêtement visibles, parmi celles du niveau de tenue. */
   pieces?: string[];
+  /** Positions (plusieurs possibles). */
+  positions?: Position[];
+  /** Ancien format (une seule position) : converti en `positions` au chargement. */
   position?: Position;
 }
 export interface PoseRecord extends PoseTags {
@@ -162,6 +165,11 @@ export function cleanTags(t: PoseTags): PoseTags {
   o.pieces = (o.pieces || []).filter((p) => allowed.has(p) && !(isMinor(o.age) && isAdultOnlyPiece(p)));
   if (!o.clothes) delete o.clothes;
   if (!o.pieces.length) delete o.pieces;
+  // Positions : plusieurs possibles (l'ancienne position unique est reprise).
+  const okPos = new Set(POSITIONS.map((x) => x.v));
+  o.positions = [...new Set([...(o.positions || []), ...(o.position ? [o.position] : [])])].filter((p) => okPos.has(p));
+  delete o.position;
+  if (!o.positions.length) delete o.positions;
   return o;
 }
 
@@ -243,7 +251,7 @@ export function matches(r: PoseTags, f: PoseFilter) {
   if (f.body.length && !(r.body && f.body.includes(r.body))) return false;
   if (f.clothes.length && !(r.clothes && f.clothes.includes(r.clothes))) return false;
   if (f.pieces.length && !(r.pieces || []).some((p) => f.pieces.includes(p))) return false;
-  if (f.position.length && !(r.position && f.position.includes(r.position))) return false;
+  if (f.position.length && !(r.positions || []).some((p) => f.position.includes(p))) return false;
   if ((f.clothes.some(isAdultOnly) || f.pieces.some(isAdultOnlyPiece)) && isMinor(r.age)) return false;
   return true;
 }
