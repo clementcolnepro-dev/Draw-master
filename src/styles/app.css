@@ -520,3 +520,5 @@ textarea { resize: vertical; }
 .qt-tags .chip { padding: 4px 10px; font-size: .8rem; }
 .qt-nav .btn { white-space: nowrap; }
 .qt-nav { display: flex; justify-content: space-between; gap: 6px; padding-top: .5rem; border-top: 1px solid var(--line); }
+.qt-bad { text-align: center; display: flex; flex-direction: column; align-items: center; gap: .6rem; color: var(--muted, #aaa); }
+.pl-bad { display: flex; align-items: center; justify-content: center; aspect-ratio: 3 / 4; width: 100%; font-size: .8rem; color: var(--muted, #aaa); background: rgba(255,255,255,.04); }

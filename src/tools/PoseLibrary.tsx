@@ -7,6 +7,7 @@ import {
   CLOTHES,
   POSITIONS,
   SEX,
+  SKINS,
   cleanTags,
   isAdultOnly,
   isMinor,
@@ -59,11 +60,11 @@ export function ChipGroup<T extends string>({
 const one = <T,>(v: T[]): T | undefined => v[v.length - 1];
 
 /** Aucune étiquette. */
-const isUntagged = (r: PoseTags) => !r.kind && !r.frame && !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.positions?.length;
+const isUntagged = (r: PoseTags) => !r.kind && !r.frame && !r.sex && !r.age && !r.body && !r.skin && !r.clothes && !r.pieces?.length && !r.positions?.length;
 /** Il manque au moins une étiquette utile (pour un dessin : cadrage, sexe, position). */
 export const isIncomplete = (r: PoseTags) =>
-  r.kind === 'dessin' ? !r.frame || !r.sex || !r.positions?.length : !r.frame || !r.sex || !r.age || !r.body || !r.clothes || !r.positions?.length;
-const TAG_KEYS: (keyof PoseTags)[] = ['kind', 'plus18', 'frame', 'sex', 'age', 'body', 'clothes', 'pieces', 'positions'];
+  r.kind === 'dessin' ? !r.frame || !r.sex || !r.positions?.length : !r.frame || !r.sex || !r.age || !r.body || !r.skin || !r.clothes || !r.positions?.length;
+const TAG_KEYS: (keyof PoseTags)[] = ['kind', 'plus18', 'frame', 'sex', 'age', 'body', 'skin', 'clothes', 'pieces', 'positions'];
 const tagsOf = (r: PoseTags): PoseTags => Object.fromEntries(TAG_KEYS.filter((k) => r[k] !== undefined).map((k) => [k, r[k]])) as PoseTags;
 type View = 'all' | 'untagged' | 'incomplete';
 const short = (r: PoseTags) =>
@@ -74,6 +75,7 @@ const short = (r: PoseTags) =>
     r.sex && SEX.find((x) => x.v === r.sex)?.l[0],
     r.age && (r.age === 'enfant' ? 'Enf.' : r.age === 'ado' ? 'Ado' : r.age),
     r.body && BODIES.find((x) => x.v === r.body)?.l,
+    r.skin && 'Peau ' + SKINS.find((x) => x.v === r.skin)?.l.toLowerCase(),
     r.clothes && CLOTHES.find((x) => x.v === r.clothes)?.l.replace(/ \(.*\)| \/.*$/, ''),
     r.pieces?.length && piecesFor([r.clothes]).filter((p) => r.pieces!.includes(p.v)).map((p) => p.l).join(', '),
     r.positions?.length && POSITIONS.filter((x) => r.positions!.includes(x.v)).map((x) => x.l).join(', ')
@@ -85,9 +87,10 @@ function Thumb({ r, on, onClick }: { r: PoseRecord; on: boolean; onClick: () => 
   const url = useMemo(() => URL.createObjectURL(r.image), [r.image]);
   useEffect(() => () => URL.revokeObjectURL(url), [url]);
   const tags = short(r);
+  const [bad, setBad] = useState(false);
   return (
     <button type="button" className={on ? 'pl-thumb on' : 'pl-thumb'} onClick={onClick}>
-      <img src={url} alt="" loading="lazy" />
+      {bad ? <span className="pl-bad">Illisible</span> : <img src={url} alt="" loading="lazy" onError={() => setBad(true)} />}
       {on && <span className="pl-check">✓</span>}
       <span className={tags ? 'pl-tags' : 'pl-tags none'}>{tags || 'Non classée'}</span>
     </button>
@@ -115,7 +118,7 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
     const vals = new Set(selected.map((r) => r[k]));
     return vals.size === 1 ? ([...vals][0] as PoseTags[K]) : undefined;
   };
-  const cur: PoseTags = { frame: common('frame'), sex: common('sex'), age: common('age'), body: common('body'), clothes: common('clothes') };
+  const cur: PoseTags = { frame: common('frame'), sex: common('sex'), age: common('age'), body: common('body'), skin: common('skin'), clothes: common('clothes') };
   // Pièces : allumées si toutes les photos sélectionnées les ont.
   // Listes (vêtements, positions) : allumées si toutes les photos sélectionnées les ont.
   const commonList = (k: 'pieces' | 'positions'): string[] =>
@@ -211,6 +214,11 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
           records={quick.map((id) => list.find((r) => r.id === id)).filter((r): r is PoseRecord => !!r)}
           saving={saving}
           onApply={(id, patch) => applyTo([id], patch)}
+          onDelete={async (id) => {
+            const next = list.filter((r) => r.id !== id);
+            setList(next);
+            await saveMyPoses(next);
+          }}
           onClose={() => setQuick(null)}
         />
       )}
@@ -248,6 +256,7 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
                 disabled={(a) => anyAdultOnly && isMinor(a)}
               />
               <ChipGroup label="Corpulence" options={BODIES} value={cur.body ? [cur.body] : []} onChange={(v) => apply({ body: one(v) })} />
+              <ChipGroup label="Couleur de peau" options={SKINS} value={cur.skin ? [cur.skin] : []} onChange={(v) => apply({ skin: one(v) })} />
               <ChipGroup
                 label="Niveau de tenue"
                 options={CLOTHES}
@@ -285,14 +294,17 @@ function QuickTagger({
   records,
   saving,
   onApply,
+  onDelete,
   onClose
 }: {
   records: PoseRecord[];
   saving: boolean;
   onApply: (id: string, patch: PoseTags) => Promise<void>;
+  onDelete: (id: string) => Promise<void>;
   onClose: () => void;
 }) {
   const [i, setI] = useState(0);
+  const [bad, setBad] = useState<string | null>(null);
   const [last, setLast] = useState<PoseTags | null>(null);
   const r = records[Math.min(i, records.length - 1)];
   const url = useMemo(() => (r ? URL.createObjectURL(r.image) : ''), [r?.image]);
@@ -326,7 +338,23 @@ function QuickTagger({
         </span>
       </div>
       <div className="qt-photo">
-        <img src={url} alt="" />
+        {bad === r.id ? (
+          <div className="qt-bad">
+            <p>Cette photo est illisible (fichier abîmé).</p>
+            <button
+              className="btn danger small"
+              onClick={async () => {
+                if (!window.confirm('Supprimer cette photo illisible ?')) return;
+                await onDelete(r.id);
+                if (i >= records.length - 1) setI(Math.max(0, i - 1));
+              }}
+            >
+              Supprimer cette photo
+            </button>
+          </div>
+        ) : (
+          <img key={url} src={url} alt="" onError={() => setBad(r.id)} />
+        )}
       </div>
       <div className="qt-tags" key={r.id}>
         <ChipGroup label="Type" options={KINDS} value={[r.kind === 'dessin' ? 'dessin' : 'photo']} onChange={(v) => set({ kind: one(v) === 'dessin' ? 'dessin' : undefined })} />
@@ -334,6 +362,7 @@ function QuickTagger({
         <ChipGroup label="Sexe" options={SEX} value={r.sex ? [r.sex] : []} onChange={(v) => set({ sex: one(v) })} />
         <ChipGroup label="Âge" options={AGES} value={r.age ? [r.age] : []} onChange={(v) => set({ age: one(v) })} disabled={(a) => adultOnly && isMinor(a)} />
         <ChipGroup label="Corpulence" options={BODIES} value={r.body ? [r.body] : []} onChange={(v) => set({ body: one(v) })} />
+        <ChipGroup label="Couleur de peau" options={SKINS} value={r.skin ? [r.skin] : []} onChange={(v) => set({ skin: one(v) })} />
         <ChipGroup label="Niveau de tenue" options={CLOTHES} value={r.clothes ? [r.clothes] : []} onChange={(v) => set({ clothes: one(v) })} disabled={(c) => minor && isAdultOnly(c)} />
         {pieces.length > 0 && (
           <ChipGroup label="Vêtements" options={pieces} value={r.pieces || []} onChange={(v) => set({ pieces: v })} disabled={(p) => minor && isAdultOnlyPiece(p)} />

@@ -26,6 +26,7 @@ export type Age = 'enfant' | 'ado' | '18-29' | '30-49' | '50-69' | '70+';
 export type Clothes = 'nu' | 'lingerie' | 'seconde-peau' | 'courte' | 'casual' | 'chic';
 export type Frame = 'corps' | 'visage';
 export type Body = 'skinny' | 'fit' | 'normal' | 'chubby' | 'big';
+export type Skin = 'tres-claire' | 'claire' | 'mate' | 'brune' | 'foncee';
 export type Position = 'debout' | 'assis' | 'allonge' | 'accroupi' | 'genoux' | 'quatre-pattes' | 'tete-en-bas' | 'penche' | 'cambre' | 'etire' | 'mouvement' | 'profil' | 'dos' | 'drole' | 'divers';
 
 export type Rating = 'tout-public' | 'plus18';
@@ -40,6 +41,8 @@ export interface PoseTags {
   sex?: Sex;
   age?: Age;
   body?: Body;
+  /** Couleur de peau. */
+  skin?: Skin;
   clothes?: Clothes;
   /** Pièces de vêtement visibles, parmi celles du niveau de tenue. */
   pieces?: string[];
@@ -85,6 +88,13 @@ export const BODIES: { v: Body; l: string }[] = [
   { v: 'normal', l: 'Normal' },
   { v: 'chubby', l: 'Chubby' },
   { v: 'big', l: 'Big' }
+];
+export const SKINS: { v: Skin; l: string }[] = [
+  { v: 'tres-claire', l: 'Très claire' },
+  { v: 'claire', l: 'Claire' },
+  { v: 'mate', l: 'Mate' },
+  { v: 'brune', l: 'Brune' },
+  { v: 'foncee', l: 'Foncée' }
 ];
 export const CLOTHES: { v: Clothes; l: string }[] = [
   { v: 'nu', l: 'Nu' },
@@ -186,7 +196,18 @@ export function toRecords(list: unknown[]): PoseRecord[] {
 export async function loadMyPoses(): Promise<PoseRecord[]> {
   try {
     const d = await db();
-    return toRecords(((await d.get('kv', MY_KEY)) as unknown[] | undefined) || []);
+    const list = toRecords(((await d.get('kv', MY_KEY)) as unknown[] | undefined) || []);
+    // Safari : une image lue dans la base puis réenregistrée telle quelle peut devenir illisible.
+    // On en garde une copie en mémoire, qui sera réenregistrée proprement au prochain classement.
+    return await Promise.all(
+      list.map(async (r) => {
+        try {
+          return { ...r, image: new Blob([await r.image.arrayBuffer()], { type: r.image.type || 'image/jpeg' }) };
+        } catch {
+          return r;
+        }
+      })
+    );
   } catch {
     return [];
   }
@@ -213,11 +234,12 @@ export interface PoseFilter {
   sex: Sex[];
   age: Age[];
   body: Body[];
+  skin: Skin[];
   clothes: Clothes[];
   pieces: string[];
   position: Position[];
 }
-export const emptyFilter = (): PoseFilter => ({ kind: [], frame: [], rating: [], sex: [], age: [], body: [], clothes: [], pieces: [], position: [] });
+export const emptyFilter = (): PoseFilter => ({ kind: [], frame: [], rating: [], sex: [], age: [], body: [], skin: [], clothes: [], pieces: [], position: [] });
 
 const FILTER_KEY = 'dm-croquis-filtre';
 export function loadFilter(): PoseFilter {
@@ -249,6 +271,7 @@ export function matches(r: PoseTags, f: PoseFilter) {
   if (f.sex.length && !(r.sex && f.sex.includes(r.sex))) return false;
   if (f.age.length && !(r.age && f.age.includes(r.age))) return false;
   if (f.body.length && !(r.body && f.body.includes(r.body))) return false;
+  if (f.skin.length && !(r.skin && f.skin.includes(r.skin))) return false;
   if (f.clothes.length && !(r.clothes && f.clothes.includes(r.clothes))) return false;
   if (f.pieces.length && !(r.pieces || []).some((p) => f.pieces.includes(p))) return false;
   if (f.position.length && !(r.positions || []).some((p) => f.position.includes(p))) return false;
