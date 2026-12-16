@@ -56,6 +56,15 @@ export function ChipGroup<T extends string>({
 }
 
 const one = <T,>(v: T[]): T | undefined => v[v.length - 1];
+
+/** Aucune étiquette. */
+const isUntagged = (r: PoseTags) => !r.kind && !r.frame && !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.position;
+/** Il manque au moins une étiquette utile (pour un dessin : cadrage, sexe, position). */
+export const isIncomplete = (r: PoseTags) =>
+  r.kind === 'dessin' ? !r.frame || !r.sex || !r.position : !r.frame || !r.sex || !r.age || !r.body || !r.clothes || !r.position;
+const TAG_KEYS: (keyof PoseTags)[] = ['kind', 'plus18', 'frame', 'sex', 'age', 'body', 'clothes', 'pieces', 'position'];
+const tagsOf = (r: PoseTags): PoseTags => Object.fromEntries(TAG_KEYS.filter((k) => r[k] !== undefined).map((k) => [k, r[k]])) as PoseTags;
+type View = 'all' | 'untagged' | 'incomplete';
 const short = (r: PoseTags) =>
   [
     r.kind === 'dessin' && 'Dessin',
@@ -88,7 +97,8 @@ function Thumb({ r, on, onClick }: { r: PoseRecord; on: boolean; onClick: () => 
 export default function PoseLibrary({ initialSelection, onClose }: { initialSelection?: string[]; onClose: (count: number) => void }) {
   const [list, setList] = useState<PoseRecord[]>([]);
   const [sel, setSel] = useState<string[]>(initialSelection || []);
-  const [onlyUntagged, setOnlyUntagged] = useState(false);
+  const [view, setView] = useState<View>('all');
+  const [quick, setQuick] = useState<string[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -96,7 +106,8 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
     loadMyPoses().then(setList);
   }, []);
 
-  const shown = onlyUntagged ? list.filter((r) => !r.kind && !r.frame && !r.sex && !r.age && !r.body && !r.clothes && !r.pieces?.length && !r.position) : list;
+  const shown = view === 'untagged' ? list.filter(isUntagged) : view === 'incomplete' ? list.filter(isIncomplete) : list;
+  const nIncomplete = list.filter(isIncomplete).length;
   const selected = list.filter((r) => sel.includes(r.id));
   // Valeur commune aux photos sélectionnées (sinon rien d'allumé).
   const common = <K extends keyof PoseTags>(k: K) => {
@@ -120,11 +131,12 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
     setSaving(false);
   };
 
-  const apply = async (patch: PoseTags) => {
-    if (!sel.length) return;
+  const apply = (patch: PoseTags) => applyTo(sel, patch);
+  const applyTo = async (ids: string[], patch: PoseTags) => {
+    if (!ids.length) return;
     setSaving(true);
     const next = list.map((r) => {
-      if (!sel.includes(r.id)) return r;
+      if (!ids.includes(r.id)) return r;
       const t = { ...r, ...patch };
       for (const k of Object.keys(patch) as (keyof PoseTags)[]) if (patch[k] === undefined) delete t[k];
       return { ...cleanTags(t), id: r.id, image: r.image } as PoseRecord;
@@ -166,10 +178,35 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
             Désélectionner ({sel.length})
           </button>
         )}
-        <button className={onlyUntagged ? 'chip on' : 'chip'} onClick={() => setOnlyUntagged((v) => !v)}>
-          Non classées seulement
+        <button className={view === 'untagged' ? 'chip on' : 'chip'} onClick={() => setView(view === 'untagged' ? 'all' : 'untagged')}>
+          Non classées
+        </button>
+        <button className={view === 'incomplete' ? 'chip on' : 'chip'} onClick={() => setView(view === 'incomplete' ? 'all' : 'incomplete')}>
+          À compléter ({nIncomplete})
         </button>
       </div>
+      {shown.length > 0 && (
+        <button
+          className="btn small qt-start"
+          onClick={() => {
+            // Classement rapide : les photos sélectionnées, sinon celles affichées.
+            const ids = sel.length ? shown.filter((r) => sel.includes(r.id)).map((r) => r.id) : shown.map((r) => r.id);
+            setSel([]);
+            setOpen(false);
+            setQuick(ids);
+          }}
+        >
+          ⚡ Classement rapide ({sel.length || shown.length})
+        </button>
+      )}
+      {quick && (
+        <QuickTagger
+          records={quick.map((id) => list.find((r) => r.id === id)).filter((r): r is PoseRecord => !!r)}
+          saving={saving}
+          onApply={(id, patch) => applyTo([id], patch)}
+          onClose={() => setQuick(null)}
+        />
+      )}
 
       {sel.length > 0 && (
         <div className={open ? 'pl-sheet open' : 'pl-sheet'}>
@@ -232,6 +269,88 @@ export default function PoseLibrary({ initialSelection, onClose }: { initialSele
         ))}
       </div>
       {!shown.length && <p className="tiny">Aucune photo.</p>}
+    </div>
+  );
+}
+
+/** Classement photo par photo : la photo en grand, les étiquettes en dessous, puis « Suivante ». */
+function QuickTagger({
+  records,
+  saving,
+  onApply,
+  onClose
+}: {
+  records: PoseRecord[];
+  saving: boolean;
+  onApply: (id: string, patch: PoseTags) => Promise<void>;
+  onClose: () => void;
+}) {
+  const [i, setI] = useState(0);
+  const [last, setLast] = useState<PoseTags | null>(null);
+  const r = records[Math.min(i, records.length - 1)];
+  const url = useMemo(() => (r ? URL.createObjectURL(r.image) : ''), [r?.image]);
+  useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  if (!r) return null;
+
+  const minor = isMinor(r.age);
+  const adultOnly = !!r.plus18 || isAdultOnly(r.clothes) || (r.pieces || []).some(isAdultOnlyPiece);
+  const set = (patch: PoseTags) => onApply(r.id, patch);
+  const go = (d: number) => {
+    if (d > 0 && !isUntagged(r)) setLast(tagsOf(r));
+    const n = i + d;
+    if (n >= records.length) onClose();
+    else setI(Math.max(0, n));
+  };
+  const copyLast = async () => {
+    if (!last) return;
+    const clear = Object.fromEntries(TAG_KEYS.map((k) => [k, undefined])) as PoseTags;
+    await set({ ...clear, ...last });
+  };
+  const pieces = r.clothes ? piecesFor([r.clothes]) : [];
+
+  return (
+    <div className="qt">
+      <div className="qt-top">
+        <button className="btn ghost small" onClick={onClose}>
+          ✕ Fermer
+        </button>
+        <span className="tiny">
+          {saving ? 'Enregistrement…' : `${i + 1} / ${records.length}`}
+        </span>
+      </div>
+      <div className="qt-photo">
+        <img src={url} alt="" />
+      </div>
+      <div className="qt-tags" key={r.id}>
+        <ChipGroup label="Type" options={KINDS} value={[r.kind === 'dessin' ? 'dessin' : 'photo']} onChange={(v) => set({ kind: one(v) === 'dessin' ? 'dessin' : undefined })} />
+        <ChipGroup label="Cadrage" options={FRAMES} value={r.frame ? [r.frame] : []} onChange={(v) => set({ frame: one(v) })} />
+        <ChipGroup label="Sexe" options={SEX} value={r.sex ? [r.sex] : []} onChange={(v) => set({ sex: one(v) })} />
+        <ChipGroup label="Âge" options={AGES} value={r.age ? [r.age] : []} onChange={(v) => set({ age: one(v) })} disabled={(a) => adultOnly && isMinor(a)} />
+        <ChipGroup label="Corpulence" options={BODIES} value={r.body ? [r.body] : []} onChange={(v) => set({ body: one(v) })} />
+        <ChipGroup label="Niveau de tenue" options={CLOTHES} value={r.clothes ? [r.clothes] : []} onChange={(v) => set({ clothes: one(v) })} disabled={(c) => minor && isAdultOnly(c)} />
+        {pieces.length > 0 && (
+          <ChipGroup label="Vêtements" options={pieces} value={r.pieces || []} onChange={(v) => set({ pieces: v })} disabled={(p) => minor && isAdultOnlyPiece(p)} />
+        )}
+        <ChipGroup label="Position" options={POSITIONS} value={r.position ? [r.position] : []} onChange={(v) => set({ position: one(v) })} />
+        <ChipGroup
+          label="Contenu"
+          options={[{ v: 'plus18', l: '+18 (osé)' }]}
+          value={r.plus18 ? ['plus18'] : []}
+          onChange={(v) => set({ plus18: v.length ? true : undefined })}
+          disabled={() => minor}
+        />
+      </div>
+      <div className="qt-nav">
+        <button className="btn ghost small" onClick={() => go(-1)} disabled={i === 0}>
+          ←
+        </button>
+        <button className="btn ghost small" onClick={copyLast} disabled={!last}>
+          ↺ Comme avant
+        </button>
+        <button className="btn small" onClick={() => go(1)}>
+          {i + 1 < records.length ? 'Suivante →' : 'Terminer ✓'}
+        </button>
+      </div>
     </div>
   );
 }
